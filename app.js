@@ -21,6 +21,8 @@
     history.replaceState(null, '', location.pathname + location.hash);
   })();
   const NATIVE = (() => { try { return Number(sessionStorage.getItem('pt.app')) >= 2; } catch { return false; } })();
+  // App Android v3 (WebView sendiri): objek Java window.PTNative tersedia terus.
+  const NJS = typeof window.PTNative?.version === 'function';
   const progress = () => store.get('progress', {});
   const saved = () => new Set(store.get('saved', []));
   function pct(id) { const p = progress()[id]; return p && p.d ? Math.min(1, p.t / p.d) : 0; }
@@ -645,7 +647,7 @@
   const DEF_SET = { solat: false, solatStyle: 'default', muazzin: 'fakhri', azanType: 'full', video: true, live: true };
   const prefs = () => ({ ...DEF_SET, ...store.get('set', {}) });
   const NOTIF = 'Notification' in window && 'serviceWorker' in navigator;
-  const perm = () => (NOTIF ? Notification.permission : 'unsupported');
+  const perm = () => (NJS ? String(window.PTNative.permission()) : NOTIF ? Notification.permission : 'unsupported');
 
   // Keadaan dikongsi dengan service worker (semakan latar belakang) melalui Cache Storage.
   async function stateGet(k, d) { try { const r = await (await caches.open('pt-state')).match('/__' + k); return r ? await r.json() : d; } catch { return d; } }
@@ -654,16 +656,25 @@
     store.set('set', p);
     await stateSet('prefs', p);
   }
-  // Hantar tetapan solat, zon dan bahasa kepada app Android (BridgeActivity) melalui pautan intent.
-  if (NATIVE) {
-    window.PTNative = {
-      setPrefs(p = prefs(), lang = window.I18N?.lang || 'ms') {
-        const z = window.Solat ? Solat.zone() : {};
-        const q = new URLSearchParams({ solat: p.solat ? '1' : '0', style: p.solatStyle, m: p.muazzin, t: p.azanType, lang, zone: z.code || '', zn: z.name || '' });
-        location.href = `intent://set?${q}#Intent;scheme=ptapp;package=tv.promediatajdid.app;end`;
-      }
+  // Hantar tetapan, zon dan bahasa kepada app Android.
+  // v3: terus melalui window.PTNative (Java). v2 (app 1.1): pautan intent ke BridgeActivity.
+  if (NJS || NATIVE) {
+    window.PTSync = (p = prefs(), lang = window.I18N?.lang || 'ms') => {
+      const z = window.Solat ? Solat.zone() : {};
+      if (NJS) { window.PTNative.setPrefs(JSON.stringify({ ...p, lang, zone: z.code || '', zn: z.name || '' })); return; }
+      const q = new URLSearchParams({ solat: p.solat ? '1' : '0', style: p.solatStyle, m: p.muazzin, t: p.azanType, lang, zone: z.code || '', zn: z.name || '' });
+      location.href = `intent://set?${q}#Intent;scheme=ptapp;package=tv.promediatajdid.app;end`;
     };
   }
+  // Jawapan dari app v3 (contohnya keputusan kebenaran notifikasi).
+  let permWait = null, lastPerm = null;
+  window.PTNativeCb = (name, val) => {
+    if (name !== 'perm') return;
+    if (permWait) { permWait(val); permWait = null; }
+    if (lastPerm !== null && val !== lastPerm && current() === 'tetapan') render();
+    lastPerm = val;
+  };
+  if (NJS) S.osOn = true; // video & live dihantar dari pelayan terus ke app
   const SOLAT_KEYS = ['solat', 'solatStyle', 'muazzin', 'azanType'];
 
   async function notify(title, body, tag, url) {
@@ -752,7 +763,7 @@
   // OneSignal: langganan push dari pelayan. Tag "video"/"live" ikut togol dalam Tetapan.
   const OS_APP = '500371b2-d766-424b-a4e7-c896d8019dda';
   window.OneSignalDeferred = window.OneSignalDeferred || [];
-  OneSignalDeferred.push(async (OneSignal) => {
+  if (!NJS) OneSignalDeferred.push(async (OneSignal) => {
     try {
       await OneSignal.init({ appId: OS_APP, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: './' }, autoResubscribe: true, notifyButton: { enable: false } });
       S.os = OneSignal;
@@ -761,6 +772,7 @@
     } catch { /* OneSignal tidak dapat dimuatkan: guna semakan dalam app */ }
   });
   async function syncOS() {
+    if (NJS) { window.PTSync(); return; }
     const OS = S.os;
     if (!OS) return;
     const p = prefs();
@@ -775,6 +787,10 @@
   }
 
   async function askPermission() {
+    if (NJS) {
+      if (perm() !== 'default') return perm();
+      return new Promise((res) => { permWait = res; window.PTNative.requestPermission(); setTimeout(() => { if (permWait === res) { permWait = null; res(perm()); } }, 60000); });
+    }
     if (!NOTIF || perm() !== 'default') return perm();
     try { return await Notification.requestPermission(); } catch { return perm(); }
   }
@@ -796,7 +812,7 @@
     const pm = perm();
     const wantsNotif = p.solat || p.video || p.live;
     const permNote = pm === 'unsupported' ? '<p class="note">Telefon ini tidak menyokong notifikasi.</p>'
-      : pm === 'denied' ? '<p class="note">Notifikasi disekat untuk app ini. Benarkan dalam tetapan telefon.</p>'
+      : pm === 'denied' ? '<p class="note">Notifikasi disekat untuk app ini. Benarkan dalam tetapan telefon.</p>' + (NJS ? '<button type="button" class="btn ghost" data-act="notif-settings">Buka tetapan notifikasi</button>' : '')
       : pm === 'default' && wantsNotif ? '<button type="button" class="btn" data-act="notif-allow">Benarkan notifikasi</button>' : '';
     return `<div class="stack settings">
       <h1 class="h-page">Tetapan</h1>
@@ -832,7 +848,8 @@
   async function setPref(k, v) {
     const p = { ...prefs(), [k]: v };
     await savePrefs(p);
-    if (NATIVE && SOLAT_KEYS.includes(k)) window.PTNative.setPrefs(p); // app Android minta kebenaran sendiri
+    if (NJS) { window.PTSync(p); if (v === true || k === 'solatStyle') await askPermission(); }
+    else if (NATIVE && SOLAT_KEYS.includes(k)) window.PTSync(p); // app 1.1 minta kebenaran sendiri
     else if (v === true || k === 'solatStyle') { await askPermission(); registerPeriodic(); }
     if (k === 'video' || k === 'live') syncOS();
     scheduleSolat();
@@ -903,13 +920,15 @@
     else if (act === 'lang') {
       const l = b.dataset.v;
       if (l === (window.I18N?.lang || 'ms')) return;
-      if (NATIVE) { window.PTNative.setPrefs(prefs(), l); setTimeout(() => window.I18N?.set(l), 600); } else window.I18N?.set(l);
+      if (NJS) { window.PTSync(prefs(), l); window.I18N?.set(l); }
+      else if (NATIVE) { window.PTSync(prefs(), l); setTimeout(() => window.I18N?.set(l), 600); } else window.I18N?.set(l);
     }
     else if (act === 'solat-style') setPref('solatStyle', b.dataset.v);
     else if (act === 'muazzin') setPref('muazzin', b.dataset.v);
     else if (act === 'azan-type') setPref('azanType', b.dataset.v);
     else if (act === 'azan-test') { if (azanAudio) stopAzan(); else { const p = prefs(); playAzan(p.muazzin, p.azanType, b); } }
-    else if (act === 'notif-allow') askPermission().then(() => { registerPeriodic(); syncOS(); render(); });
+    else if (act === 'notif-allow') askPermission().then(() => { if (!NJS) registerPeriodic(); syncOS(); render(); });
+    else if (act === 'notif-settings') window.PTNative?.openSettings?.();
     else if (act === 'zon-pick') Solat.pick(b.dataset.code);
     else if (act === 'save') {
       const sv = saved();

@@ -55,6 +55,7 @@ window.I18N = (() => {
     'Bahasa': 'Language', 'Bahasa Melayu': 'Bahasa Melayu', 'English': 'English',
     'Azan tetap berbunyi walaupun app ditutup.': 'The azan plays even when the app is closed.',
     'Widget waktu solat': 'Prayer times widget',
+    'Buka tetapan notifikasi': 'Open notification settings',
     'Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmedia.': 'Long-press your home screen, choose Widgets, then pick PROmedia.',
     'Notifikasi waktu solat': 'Prayer time notifications', 'Beritahu setiap kali masuk waktu solat': 'Notify me at every prayer time',
     'Gaya notifikasi': 'Notification style', 'Notifikasi biasa': 'Default notification', 'Azan': 'Azan',
