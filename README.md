@@ -16,7 +16,7 @@ Video baru masuk ke dalam app dengan sendiri, tanpa perlu dikemas kini secara ma
 | **Penuh** | Dua sub-tab. **Semua Kuliah**: video terbaru (RSS) + SEMUA video tab Videos channel (data/semua.json) + semua video dalam playlist, tanpa siaran live (ada dalam tab Live) dan tanpa klip pendek bawah 10 minit (ada dalam tab Klip), kecuali siri Nama-Nama Allah Yang Indah, dengan carian, penapis penceramah dan Disimpan. **Playlist**: semua playlist channel; buka playlist untuk main berturut-turut dalam app |
 | **Klip** | Semua video dan Shorts dari channel Short Video (2,600+, dibaca sejam sekali), dengan carian dan penapis penceramah |
 | **Donate** | Butang jumlah tetap toyyibPay (RM5–RM1000, bil bersamadakwahsunnah{jumlah}) + Jumlah lain, kod QR sumbangan Pertubuhan PROmediaTAJDID (boleh disimpan ke telefon) dan butang sumbangan ke toyyibpay.com/bersamadakwahsunnah |
-| **Tetapan** | Bahasa (Melayu/English), notifikasi waktu solat (biasa atau azan: pilih muazzin, azan penuh atau takbir pertama sahaja), togol notifikasi video baru dan siaran langsung baru. Fail azan diletak di `audio/azan-<makkah|madinah|alafasy>.mp3` |
+| **Tetapan** | Bahasa (Melayu/English), notifikasi waktu solat (biasa atau azan: pilih muazzin, azan penuh atau takbir pertama sahaja), togol notifikasi video baru dan siaran langsung baru. Fail azan di `audio/azan-<fakhri|hassan2|klasik>.mp3` |
 | **Live** | Siaran yang sedang berlangsung, jadual live akan datang (dengan butang tambah ke Kalendar Google) dan SEMUA rakaman live channel @PROmediaTAJDIDofficial (5,400+), dengan carian, penapis penceramah dan Tunjuk lagi |
 | **Tonton** | Player YouTube rasmi, butang Simpan, kongsi ke WhatsApp dan Buka di YouTube, serta senarai kuliah lain dalam siri yang sama |
 
@@ -114,3 +114,13 @@ config/channels.json             ID channel & nama penceramah
 ```
 
 Uji di komputer: `node scripts/update-feed.mjs`, kemudian `python3 -m http.server`, dan buka `http://localhost:8000`.
+
+## Kredit audio azan
+
+Dari Wikimedia Commons, ditukar ke MP3 mono 64 kbps dengan kekuatan bunyi diseragamkan:
+
+- `audio/azan-fakhri.mp3`: [Call to prayer by Sabah Fakhry](https://commons.wikimedia.org/wiki/File:Call_to_prayer_by_Sabah_Fakhry.mp3), domain awam
+- `audio/azan-hassan2.mp3`: [Llamada a oración Mezquita Hassan II](https://commons.wikimedia.org/wiki/File:Llamada_a_oraci%C3%B3n_Mezquita_Hassan_II.wav) oleh Fraguando, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `audio/azan-klasik.mp3`: [Beautiful adhan](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) oleh Adam-synagda, CC0
+
+Rakaman imam Masjidil Haram / Masjid Nabawi dilindungi hak cipta; jika ada kebenaran bertulis, letak fail di `audio/` dan tambah dalam senarai `MUAZZIN` dalam `app.js`.

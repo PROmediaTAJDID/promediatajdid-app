@@ -628,12 +628,13 @@
 
   // ---------- Tetapan & notifikasi ----------
   // Fail audio azan: audio/azan-<key>.mp3. "takbir" = saat tamat takbir pertama (Allahu Akbar x4).
+  // Rakaman berlesen bebas dari Wikimedia Commons (lihat kredit di tab Tetapan & README).
   const MUAZZIN = [
-    { key: 'makkah', name: 'Sheikh Ali Ahmad Mulla', place: 'Masjidil Haram, Makkah', takbir: 20 },
-    { key: 'madinah', name: 'Sheikh Essam Bukhari', place: 'Masjid Nabawi, Madinah', takbir: 20 },
-    { key: 'alafasy', name: 'Sheikh Mishary Rashid Alafasy', place: 'Kuwait', takbir: 18 }
+    { key: 'fakhri', name: 'Sabah Fakhri', place: 'Aleppo, Syria', takbir: 27.5 },
+    { key: 'hassan2', name: 'Masjid Hassan II', place: 'Casablanca, Maghribi', takbir: 31.8 },
+    { key: 'klasik', name: 'Azan klasik', place: 'Rakaman studio', takbir: 30.8 }
   ];
-  const DEF_SET = { solat: false, solatStyle: 'default', muazzin: 'makkah', azanType: 'full', video: true, live: true };
+  const DEF_SET = { solat: false, solatStyle: 'default', muazzin: 'fakhri', azanType: 'full', video: true, live: true };
   const prefs = () => ({ ...DEF_SET, ...store.get('set', {}) });
   const NOTIF = 'Notification' in window && 'serviceWorker' in navigator;
   const perm = () => (NOTIF ? Notification.permission : 'unsupported');
@@ -716,7 +717,7 @@
   function stopAzan() { S.azanLive = false; if (azanAudio) { azanAudio.pause(); azanAudio = null; } document.querySelectorAll('[data-act="azan-test"]').forEach((b) => { b.lastChild.textContent = 'Dengar contoh'; }); }
   function playAzan(key, type, btn) {
     stopAzan();
-    const m = MUAZZIN.find((x) => x.key === key) || MUAZZIN[0];
+    const m = MUAZZIN.find((x) => x.key === key) || MUAZZIN[0]; // pilihan lama yang sudah tiada -> pilihan pertama
     const a = new Audio(`audio/azan-${m.key}.mp3`);
     azanAudio = a;
     S.azanLive = !btn; // azan sebenar (bukan contoh) terus berbunyi walaupun bertukar skrin
@@ -768,7 +769,8 @@
             <p class="set-label">Jenis azan</p>
             ${seg('azan-type', p.azanType, [['full', 'Azan penuh'], ['takbir', 'Takbir pertama sahaja']], 'Jenis azan')}
             <button type="button" class="btn ghost" data-act="azan-test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>Dengar contoh</button>
-            <p class="muted" id="azan-msg" role="status" style="margin:0"></p>` : ''}</div>` : ''}
+            <p class="muted" id="azan-msg" role="status" style="margin:0"></p>
+            <p class="credit">Kredit audio (Wikimedia Commons): Sabah Fakhri, domain awam · Masjid Hassan II oleh Fraguando, CC BY-SA 4.0 · Azan klasik oleh Adam-synagda, CC0</p>` : ''}</div>` : ''}
       </section>
       <section class="set-card"><h2 class="h-sec">Notifikasi kandungan</h2>
         ${sw('video', p.video, 'Video baru', 'Beritahu bila video baru dimuat naik di kedua-dua channel')}

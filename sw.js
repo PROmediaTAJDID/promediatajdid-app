@@ -1,5 +1,5 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
-const CACHE = 'pt-shell-v16';
+const CACHE = 'pt-shell-v17';
 const DATA = 'pt-data-v1';
 const SHELL = ['./', './index.html', './styles.css', './i18n.js', './app.js', './solat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr.png'];
 // Senarai besar: terus guna simpanan dalam telefon, kemas kini di latar belakang.

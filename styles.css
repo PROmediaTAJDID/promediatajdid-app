@@ -251,3 +251,4 @@ html, body { overflow-x: clip; }
 .set-foot p { margin: 2px 0; }
 .set-foot .copy { opacity: .6; font-weight: 600; }
 .set-foot a { color: inherit; }
+.credit { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.4; }
