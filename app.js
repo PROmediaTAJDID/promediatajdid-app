@@ -863,6 +863,28 @@
     window.scrollTo(0, y);
   }
 
+  // Leret jari ke kiri/kanan untuk tukar sub-tab dalam tab Video (Kuliah Penuh | Klip | Playlist)
+  const SUB_ROUTES = ['penuh', 'klip', 'playlist'];
+  let swipe = null;
+  view.addEventListener('touchstart', (e) => {
+    swipe = null;
+    if (e.touches.length !== 1 || SUB_ROUTES.indexOf(current()) < 0) return;
+    const t = e.touches[0];
+    // abaikan tepi skrin (gerak isyarat "kembali" telefon) dan baris yang boleh ditatal ke sisi
+    if (t.clientX < 24 || t.clientX > innerWidth - 24) return;
+    if (e.target.closest('.chips, .strip, input, textarea, iframe, #yt')) return;
+    swipe = { x: t.clientX, y: t.clientY, t: Date.now() };
+  }, { passive: true });
+  view.addEventListener('touchend', (e) => {
+    if (!swipe) return;
+    const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, dt = Date.now() - swipe.t;
+    swipe = null;
+    if (dt > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const i = SUB_ROUTES.indexOf(current()) + (dx < 0 ? 1 : -1);
+    if (i >= 0 && i < SUB_ROUTES.length) location.hash = '#' + SUB_ROUTES[i];
+  }, { passive: true });
+  view.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
+
   // ---------- laluan ----------
   const TAB_ORDER = ['utama', 'penuh', 'live', 'donate', 'tetapan'];
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
