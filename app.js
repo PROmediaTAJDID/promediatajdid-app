@@ -360,6 +360,8 @@
 
   // ---------- Derma ----------
   const DONATE_URL = 'https://toyyibpay.com/bersamadakwahsunnah';
+  // Bil toyyibPay berjumlah tetap: https://toyyibpay.com/bersamadakwahsunnah{jumlah}
+  const DONATE_AMOUNTS = [5, 10, 30, 50, 100, 500, 1000];
   function pageDonate() {
     return `<div class="stack">
       <section class="donate">
@@ -369,8 +371,10 @@
       </section>
       <section class="donate">
         <h2 class="h-sec" style="margin:0">Sumbang dalam talian</h2>
-        <a class="btn donate-btn" href="${DONATE_URL}" target="_blank" rel="noopener">Sumbang melalui toyyibPay</a>
-        <p class="muted" style="margin:0">Anda akan dibawa ke halaman sumbangan rasmi di toyyibPay untuk melengkapkan pembayaran.</p>
+        <p>Pilih jumlah sumbangan:</p>
+        <div class="amounts">${DONATE_AMOUNTS.map((n) => `<a class="amt" href="${DONATE_URL}${n}" target="_blank" rel="noopener">RM${n.toLocaleString('ms-MY')}</a>`).join('')}</div>
+        <a class="btn ghost donate-btn" href="${DONATE_URL}" target="_blank" rel="noopener">Jumlah lain</a>
+        <p class="muted" style="margin:0">Anda akan dibawa ke halaman sumbangan rasmi di toyyibPay (FPX) untuk melengkapkan pembayaran.</p>
       </section>
       <section class="donate">
         <h2 class="h-sec" style="margin:0">Atau imbas kod QR</h2>

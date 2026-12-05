@@ -205,6 +205,10 @@ button.row { width: 100%; border: 0; background: transparent; padding: 0; text-a
 .donate p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.55; max-width: 460px; }
 .donate-ico { width: 64px; height: 64px; border-radius: 32px; background: #FBE3E1; color: var(--red); display: grid; place-items: center; }
 .donate-ico svg { width: 32px; height: 32px; fill: var(--red); stroke: var(--red); }
+.amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 360px; }
+.amt { min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--red); color: #fff; font-size: 17px; font-weight: 800; }
+.amt:active { filter: brightness(.9); }
+.amounts .amt:last-child { grid-column: 1 / -1; }
 .donate-qr { width: 100%; max-width: 300px; height: auto; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
 .donate-btn { min-height: 52px; padding: 0 32px; font-size: 16px; border-radius: 26px; }
 
