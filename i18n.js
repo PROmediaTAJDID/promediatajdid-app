@@ -53,6 +53,9 @@ window.I18N = (() => {
     'Imbas kod QR ini menggunakan aplikasi bank anda. Jika anda membuka app ini di telefon yang sama, simpan gambar QR dahulu, kemudian muat naik dalam aplikasi bank.': 'Scan this QR code with your banking app. If you are using this app on the same phone, save the QR image first, then upload it in your banking app.',
     // Tetapan
     'Bahasa': 'Language', 'Bahasa Melayu': 'Bahasa Melayu', 'English': 'English',
+    'Azan tetap berbunyi walaupun app ditutup.': 'The azan plays even when the app is closed.',
+    'Widget waktu solat': 'Prayer times widget',
+    'Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmedia.': 'Long-press your home screen, choose Widgets, then pick PROmedia.',
     'Notifikasi waktu solat': 'Prayer time notifications', 'Beritahu setiap kali masuk waktu solat': 'Notify me at every prayer time',
     'Gaya notifikasi': 'Notification style', 'Notifikasi biasa': 'Default notification', 'Azan': 'Azan',
     'Muazzin': 'Muazzin', 'Jenis azan': 'Azan type', 'Azan penuh': 'Full azan', 'Takbir pertama sahaja': 'First takbir only',

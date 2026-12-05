@@ -13,6 +13,14 @@
     get(k, d) { try { return JSON.parse(localStorage.getItem('pt.' + k)) ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem('pt.' + k, JSON.stringify(v)); } catch { /* storan penuh / disekat */ } }
   };
+  // App Android v2 (azan native & widget): LauncherActivity menambah ?app=2 pada URL pertama.
+  (() => {
+    const q = new URLSearchParams(location.search).get('app');
+    if (!q) return;
+    try { sessionStorage.setItem('pt.app', q); } catch { /* disekat */ }
+    history.replaceState(null, '', location.pathname + location.hash);
+  })();
+  const NATIVE = (() => { try { return Number(sessionStorage.getItem('pt.app')) >= 2; } catch { return false; } })();
   const progress = () => store.get('progress', {});
   const saved = () => new Set(store.get('saved', []));
   function pct(id) { const p = progress()[id]; return p && p.d ? Math.min(1, p.t / p.d) : 0; }
@@ -645,8 +653,18 @@
   async function savePrefs(p) {
     store.set('set', p);
     await stateSet('prefs', p);
-    if (window.PTNative?.setPrefs) window.PTNative.setPrefs(p); // app Android native (akan datang)
   }
+  // Hantar tetapan solat, zon dan bahasa kepada app Android (BridgeActivity) melalui pautan intent.
+  if (NATIVE) {
+    window.PTNative = {
+      setPrefs(p = prefs(), lang = window.I18N?.lang || 'ms') {
+        const z = window.Solat ? Solat.zone() : {};
+        const q = new URLSearchParams({ solat: p.solat ? '1' : '0', style: p.solatStyle, m: p.muazzin, t: p.azanType, lang, zone: z.code || '', zn: z.name || '' });
+        location.href = `intent://set?${q}#Intent;scheme=ptapp;package=tv.promediatajdid.app;end`;
+      }
+    };
+  }
+  const SOLAT_KEYS = ['solat', 'solatStyle', 'muazzin', 'azanType'];
 
   async function notify(title, body, tag, url) {
     if (perm() !== 'granted') return;
@@ -795,8 +813,11 @@
             ${seg('azan-type', p.azanType, [['full', 'Azan penuh'], ['takbir', 'Takbir pertama sahaja']], 'Jenis azan')}
             <button type="button" class="btn ghost" data-act="azan-test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>Dengar contoh</button>
             <p class="muted" id="azan-msg" role="status" style="margin:0"></p>
+            ${NATIVE ? '<p class="muted" style="margin:0">Azan tetap berbunyi walaupun app ditutup.</p>' : ''}
             <p class="credit">Kredit audio (Wikimedia Commons): Sabah Fakhri, domain awam · Masjid Hassan II oleh Fraguando, CC BY-SA 4.0 · Azan klasik oleh Adam-synagda, CC0</p>` : ''}</div>` : ''}
       </section>
+      ${NATIVE ? `<section class="set-card"><h2 class="h-sec">Widget waktu solat</h2>
+        <p class="muted" style="margin:0">Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmedia.</p></section>` : ''}
       <section class="set-card"><h2 class="h-sec">Notifikasi kandungan</h2>
         ${sw('video', p.video, 'Video baru', 'Beritahu bila video baru dimuat naik di kedua-dua channel')}
         ${sw('live', p.live, 'Siaran langsung baru', 'Beritahu bila siaran langsung baru dijadualkan atau bermula')}
@@ -811,7 +832,8 @@
   async function setPref(k, v) {
     const p = { ...prefs(), [k]: v };
     await savePrefs(p);
-    if (v === true || k === 'solatStyle') { await askPermission(); registerPeriodic(); }
+    if (NATIVE && SOLAT_KEYS.includes(k)) window.PTNative.setPrefs(p); // app Android minta kebenaran sendiri
+    else if (v === true || k === 'solatStyle') { await askPermission(); registerPeriodic(); }
     if (k === 'video' || k === 'live') syncOS();
     scheduleSolat();
     const y = window.scrollY;
@@ -878,7 +900,11 @@
     else if (act === 'live-more') { S.liveShown += 100; liveSearch(); }
     else if (act === 'klip-more') { S.klipShown += 100; document.getElementById('klip-results').innerHTML = klipResults(); }
     else if (act === 'zon-gps') Solat.gps();
-    else if (act === 'lang') { if (b.dataset.v !== (window.I18N?.lang || 'ms')) window.I18N?.set(b.dataset.v); }
+    else if (act === 'lang') {
+      const l = b.dataset.v;
+      if (l === (window.I18N?.lang || 'ms')) return;
+      if (NATIVE) { window.PTNative.setPrefs(prefs(), l); setTimeout(() => window.I18N?.set(l), 600); } else window.I18N?.set(l);
+    }
     else if (act === 'solat-style') setPref('solatStyle', b.dataset.v);
     else if (act === 'muazzin') setPref('muazzin', b.dataset.v);
     else if (act === 'azan-type') setPref('azanType', b.dataset.v);

@@ -137,7 +137,7 @@ window.Solat = (() => {
     set('zones', { at: Date.now(), list });
     return (zonesCache = list);
   }
-  function choose(z) { set('zone', z); location.hash = '#utama'; }
+  function choose(z) { set('zone', z); location.hash = '#utama'; window.PTNative?.setPrefs(); }
 
   function zonePage() {
     const z = zone();
