@@ -225,7 +225,7 @@
   }
 
   // Sub-tab dalam tab Penuh: Semua kuliah | Playlist
-  const subTabs = (on) => `<h1 class="h-page">Kuliah penuh</h1><nav class="subtabs" aria-label="Kuliah penuh">` +
+  const subTabs = (on) => `<h1 class="h-page">Kuliah Penuh</h1><nav class="subtabs" aria-label="Kuliah Penuh">` +
     `<a href="#penuh"${on === 'penuh' ? ' aria-current="page"' : ''}>Semua Kuliah</a>` +
     `<a href="#playlist"${on === 'playlist' ? ' aria-current="page"' : ''}>Playlist${S.pls ? ` <span>${S.pls.length}</span>` : ''}</a></nav>`;
 
