@@ -18,6 +18,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'data', 'klip.json');
 const OUT_LIVE = path.join(ROOT, 'data', 'live.json');
 const OUT_ALL = path.join(ROOT, 'data', 'semua.json');
+const OUT_VIEWS = path.join(ROOT, 'data', 'views.json');
+const VIEWS_EVERY = 6 * 3600e3; // bilangan tontonan dikemas kini setiap 6 jam (elak fail besar berubah setiap jam)
+const VIEWS = {};
+let viewsRuns = 0;
+// "3.7K", "1.2M views", "12,345 views" -> nombor
+function viewsNum(s) {
+  const m = String(s || '').replace(/,/g, '').match(/^([\d.]+)\s*([KMB])?(\s*views?)?$/i);
+  if (!m) return null;
+  return Math.round(parseFloat(m[1]) * ({ K: 1e3, M: 1e6, B: 1e9 }[(m[2] || '').toUpperCase()] || 1));
+}
 const CONFIG = JSON.parse(await fs.readFile(path.join(ROOT, 'config', 'channels.json'), 'utf8'));
 const FORCE = process.argv.includes('--force');
 const MAX_PAGES = 400;
@@ -69,13 +79,23 @@ async function allItems(url) {
   let { items, next } = collect(await page(url));
   let n = 0;
   while (next && n++ < MAX_PAGES) {
-    const c = collect((await more(next)).onResponseReceivedActions || {});
+    const token = next;
+    // halaman sambungan yang kosong/gagal dicuba semula (YouTube kadang-kadang memotong senarai)
+    const c = await retry(async () => {
+      const r = collect((await more(token)).onResponseReceivedActions || {});
+      if (!r.items.length && !r.next) throw new Error('halaman sambungan kosong');
+      return r;
+    }, 4);
     items = items.concat(c.items);
     next = c.next;
   }
   return items;
 }
 
+// Jangan tulis ganti senarai lengkap dengan senarai yang terpotong.
+function guard(oldList, list, what) {
+  if (oldList?.length && list.length < oldList.length * 0.95) throw new Error(`${what} terpotong (${list.length} berbanding ${oldList.length}), data lama dikekalkan`);
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function retry(fn, tries = 3) {
   for (let i = 1; ; i++) {
@@ -107,11 +127,14 @@ function videoItem(l, now) {
   const badge = find(l.contentImage, (x) => x.thumbnailBadgeViewModel?.text)?.thumbnailBadgeViewModel.text;
   const parts = find(l.metadata, (x) => Array.isArray(x.metadataRows))?.metadataRows.flatMap((r) => r.metadataParts || []) || [];
   const age = parts.map((p) => p.accessibilityLabel || p.text?.content).find((s) => /ago/i.test(s || ''));
+  for (const p of parts) { const n = viewsNum(p.text?.content); if (id && n != null) { VIEWS[id] = n; break; } }
   return id && title ? { id, t: title, d: secs(badge), a: approxDate(age, now) } : null;
 }
 function shortItem(l) {
   const id = l.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId || (l.entityId || '').replace(/^shorts-shelf-item-/, '');
   const title = l.overlayMetadata?.primaryText?.content || '';
+  const n = viewsNum(l.overlayMetadata?.secondaryText?.content);
+  if (id && n != null) VIEWS[id] = n;
   return id && title ? { id, t: title, s: 1 } : null;
 }
 
@@ -176,6 +199,8 @@ async function main() {
   }
   for (const v of list) if (v.k) v.sp = names[v.k];
 
+  guard(old?.klip, list, 'Senarai klip');
+  viewsRuns++;
   const sig = (l) => JSON.stringify((l || []).map((v) => [v.id, v.t, v.d, v.s, v.k, v.sp, v.tp]));
   if (old && sig(old.klip) === sig(list)) { console.log(`Tiada perubahan klip (${list.length}).`); return; }
   const out = { updated: new Date().toISOString(), channel: ch.id, klip: list };
@@ -201,6 +226,8 @@ async function mainLive() {
     console.log(`Live ${ch.key}: ${items.length}`);
   }
   if (!list.length) throw new Error('tiada rakaman live dijumpai');
+  guard(old?.live, list, 'Senarai live');
+  viewsRuns++;
   const sig = (l) => JSON.stringify((l || []).map((v) => [v.id, v.t, v.d]));
   if (old && sig(old.live) === sig(list)) { console.log(`Tiada perubahan live (${list.length}).`); return; }
   await fs.writeFile(OUT_LIVE, JSON.stringify({ updated: new Date().toISOString(), live: list }).replace(/},{"id"/g, '},\n{"id"') + '\n');
@@ -217,6 +244,8 @@ async function mainVideos() {
   const list = (await retry(() => allItems(`https://www.youtube.com/channel/${ch.id}/videos`)))
     .filter((x) => x.kind === 'video' && x.l.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO').map((x) => videoItem(x.l, Date.now())).filter((v) => v && v.d);
   if (!list.length) throw new Error('tiada video dijumpai');
+  guard(old?.videos, list, 'Senarai video');
+  viewsRuns++;
   const sig = (l) => JSON.stringify((l || []).map((v) => [v.id, v.t, v.d]));
   if (old && sig(old.videos) === sig(list)) { console.log(`Tiada perubahan video penuh (${list.length}).`); return; }
   await fs.writeFile(OUT_ALL, JSON.stringify({ updated: new Date().toISOString(), videos: list }).replace(/},{"id"/g, '},\n{"id"') + '\n');
@@ -227,4 +256,15 @@ main().catch((err) => {
   // Jangan gagalkan workflow: data lama kekal digunakan.
   console.error(`Amaran klip: ${err.message}`);
 }).then(() => mainLive()).catch((err) => console.error(`Amaran live: ${err.message}`))
-  .then(() => mainVideos()).catch((err) => console.error(`Amaran video: ${err.message}`));
+  .then(() => mainVideos()).catch((err) => console.error(`Amaran video: ${err.message}`))
+  .then(() => writeViews()).catch((err) => console.error(`Amaran tontonan: ${err.message}`));
+
+// Bilangan tontonan semua video (id -> nombor), hanya bila ketiga-tiga senarai berjaya dibaca.
+async function writeViews() {
+  if (viewsRuns < 3) return;
+  let old = null;
+  try { old = JSON.parse(await fs.readFile(OUT_VIEWS, 'utf8')); } catch { /* baru */ }
+  if (old && !FORCE && Date.now() - Date.parse(old.updated) < VIEWS_EVERY) return;
+  await fs.writeFile(OUT_VIEWS, JSON.stringify({ updated: new Date().toISOString(), v: VIEWS }) + '\n');
+  console.log(`Disimpan: tontonan ${Object.keys(VIEWS).length} video.`);
+}

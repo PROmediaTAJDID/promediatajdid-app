@@ -1,8 +1,10 @@
 /* App PROmediaTAJDID — tiada build step, terus hos di GitHub Pages. */
 {
   const TZ = 'Asia/Kuala_Lumpur';
+  const LOC = window.I18N?.loc || 'ms-MY';
+  const EN = window.I18N?.lang === 'en';
   const view = document.getElementById('view');
-  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', shown: 60 }, klipFilter: 'semua', klipQ: '', klip: null, klipShown: 60, liveQ: '', liveArc: [], liveAll: null, liveShown: 60, liveFilter: 'semua', penuh: null, pls: null, plQ: '', pl: new Map() };
+  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', shown: 60 }, klipFilter: 'semua', klipQ: '', klip: null, klipShown: 60, liveQ: '', liveArc: [], liveAll: null, liveShown: 60, liveFilter: 'semua', penuh: null, pls: null, plQ: '', pl: new Map(), views: null, lastTab: null };
   let player = null;
   let tick = null;
 
@@ -38,23 +40,35 @@
     const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
   }
-  const fmtDate = (ymd) => new Intl.DateTimeFormat('ms-MY', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(ymd + 'T00:00:00Z'));
-  const fmtDateY = (ymd) => new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(ymd + 'T00:00:00Z'));
-  const fmtDay = (iso) => new Intl.DateTimeFormat('ms-MY', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(iso));
-  const fmtTime = (iso) => new Intl.DateTimeFormat('ms-MY', { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
+  const fmtDate = (ymd) => new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(ymd + 'T00:00:00Z'));
+  const fmtDateY = (ymd) => new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(ymd + 'T00:00:00Z'));
+  const fmtDay = (iso) => new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(iso));
+  const fmtTime = (iso) => new Intl.DateTimeFormat(LOC, { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
   const todayMY = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
 
   const ttl = (v) => (v.speaker && v.topic ? v.topic : v.title);
 
+  // 3700 -> "3.7K", 1250000 -> "1.3M" (seperti YouTube)
+  function fmtViews(n) {
+    const f = (x, u) => (x < 10 ? x.toFixed(1).replace(/\.0$/, '') : Math.round(x)) + u;
+    return n < 1000 ? String(n) : n < 1e6 ? f(n / 1e3, 'K') : n < 1e9 ? f(n / 1e6, 'M') : f(n / 1e9, 'B');
+  }
+  const viewsTxt = (id) => { const n = S.views?.[id]; return n != null ? `${fmtViews(n)} tontonan` : ''; };
   function meta(v) {
     const bits = [];
     if (v.speaker) bits.push(v.speaker);
-    if (v.fromPl) { if (v.date) bits.push(fmtDateY(v.date)); return bits.join(' · '); }
-    if (v.fromKlip) { bits.push(v.short ? 'Shorts' : v.published ? rel(v.published) : ''); return bits.filter(Boolean).join(' · '); }
-    if (v.id === S.liveId) bits.push('Sedang berlangsung');
+    if (v.fromPl) { if (v.date) bits.push(fmtDateY(v.date)); }
+    else if (v.fromKlip) bits.push(v.short ? 'Shorts' : v.published ? rel(v.published) : '');
+    else if (v.id === S.liveId) bits.push('Sedang berlangsung');
     else if (v.live === 'upcoming') bits.push(v.scheduled ? `${fmtDay(v.scheduled)}, ${fmtTime(v.scheduled)}` : v.date ? fmtDate(v.date) : 'Akan datang');
     else bits.push(rel(v.startedAt || v.published));
-    return bits.join(' · ');
+    if (v.live !== 'upcoming' && v.id !== S.liveId) bits.push(viewsTxt(v.id));
+    return bits.filter(Boolean).join(' · ');
+  }
+  async function loadViews() {
+    if (S.views) return S.views;
+    try { const r = await fetch('data/views.json', { cache: 'no-cache' }); if (r.ok) S.views = (await r.json()).v || {}; } catch { /* tanpa tontonan */ }
+    return S.views;
   }
   function badge(v) {
     if (v.live === 'live' || v.id === S.liveId) return '<span class="badge"><span class="dot"></span>SEDANG LIVE</span>';
@@ -98,6 +112,7 @@
       .sort((a, b) => Date.parse(b.latest.published) - Date.parse(a.latest.published));
   }
 
+  const isLiveTitle = (t) => /\u{1F534}|\blive\b/iu.test(t || '');
   const full = () => S.videos.filter((v) => v.ch === 'full' && v.live !== 'upcoming');
   const clips = () => S.videos.filter((v) => v.ch === 'short');
   const liveNow = () => S.videos.filter((v) => v.id === S.liveId || (v.live === 'live' && S.liveId === undefined));
@@ -160,7 +175,8 @@
     const p = progress();
     const cont = Object.entries(p).filter(([id, x]) => S.byId.has(id) && x.d && x.t / x.d > 0.03 && x.t / x.d < 0.9)
       .sort((a, b) => b[1].at - a[1].at).slice(0, 8).map(([id]) => S.byId.get(id));
-    const latest = fv.filter((v) => v !== heroV).slice(0, 6);
+    // Kuliah terbaru: tanpa siaran live (rakaman live ada dalam tab Live)
+    const latest = fv.filter((v) => v !== heroV && v.live === 'none' && !isLiveTitle(v.title)).slice(0, 6);
     const cl = clips().slice(0, 10);
     const ser = S.series.slice(0, 4);
     return `<div class="stack">
@@ -213,7 +229,6 @@
     const map = new Map();
     // Siaran live (sedang/akan datang/rakaman live) ada dalam tab Live, jadi tidak dimasukkan di sini.
     const liveIds = new Set(S.videos.filter((v) => v.live && v.live !== 'none').map((v) => v.id));
-    const isLiveTitle = (t) => /\u{1F534}|\blive\b/iu.test(t || '');
     for (const v of S.videos) if (v.ch === 'full' && !liveIds.has(v.id) && !isLiveTitle(v.title)) map.set(v.id, v);
     for (const x of extra) {
       if (isLiveTitle(x.t) && !liveIds.has(x.id)) {
@@ -266,8 +281,8 @@
       (f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : v.speakerKey === f)));
     if (!vids.length) return `<p class="empty">${f === 'disimpan' ? 'Belum ada video disimpan. Tekan "Simpan" semasa menonton.' : 'Tiada kuliah sepadan.'}</p>`;
     const shown = vids.slice(0, S.lib.shown);
-    return `<p class="muted">${vids.length.toLocaleString('ms-MY')} kuliah</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
-      (vids.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="lib-more">Tunjuk lagi (${(vids.length - shown.length).toLocaleString('ms-MY')} lagi)</button>` : '');
+    return `<p class="muted">${vids.length.toLocaleString(LOC)} kuliah</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
+      (vids.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="lib-more">Tunjuk lagi (${(vids.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '');
   }
 
   // ---------- Playlist ----------
@@ -334,7 +349,7 @@
       ${vids.length ? `<section class="sec"><h2 class="h-sec">Kandungan playlist</h2><div class="list" id="pl-items">${vids.map((v, i) => {
         const p = parseRaw(v.title);
         return `<button type="button" class="row pl-item" data-act="pl-play" data-i="${i}" data-id="${esc(v.id)}">${thumbBox({ id: v.id, duration: v.duration })}` +
-          `<div><div class="t"><span class="pl-n">${i + 1}</span>${esc(p.speaker ? p.topic : p.title)}</div><div class="m">${esc([p.speaker, p.date ? fmtDate(p.date) : ''].filter(Boolean).join(' · '))}</div></div></button>`;
+          `<div><div class="t"><span class="pl-n">${i + 1}</span>${esc(p.speaker ? p.topic : p.title)}</div><div class="m">${esc([p.speaker, p.date ? fmtDate(p.date) : '', viewsTxt(v.id)].filter(Boolean).join(' · '))}</div></div></button>`;
       }).join('')}</div></section>` : ''}
     </div>`;
   }
@@ -379,7 +394,7 @@
       <section class="donate">
         <h2 class="h-sec" style="margin:0">Sumbang dalam talian</h2>
         <p>Pilih jumlah sumbangan:</p>
-        <div class="amounts">${DONATE_AMOUNTS.map((n) => `<a class="amt" href="${DONATE_URL}${n}" target="_blank" rel="noopener">RM${n.toLocaleString('ms-MY')}</a>`).join('')}</div>
+        <div class="amounts">${DONATE_AMOUNTS.map((n) => `<a class="amt" href="${DONATE_URL}${n}" target="_blank" rel="noopener">RM${n.toLocaleString(LOC)}</a>`).join('')}</div>
         <a class="btn ghost donate-btn" href="${DONATE_URL}" target="_blank" rel="noopener">Jumlah lain</a>
         <p class="muted" style="margin:0">Anda akan dibawa ke halaman sumbangan rasmi di toyyibPay (FPX) untuk melengkapkan pembayaran.</p>
       </section>
@@ -456,8 +471,8 @@
     const all = (S.klip || clips()).filter((v) => matchQ(v, q) && (f === 'semua' || (f === 'lain' ? !v.speakerKey : v.speakerKey === f)));
     if (!all.length) return `<p class="empty">${q ? 'Tiada klip sepadan.' : 'Tiada klip.'}</p>`;
     const shown = all.slice(0, S.klipShown);
-    return `<p class="muted">${all.length.toLocaleString('ms-MY')} klip</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
-      (all.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="klip-more">Tunjuk lagi (${(all.length - shown.length).toLocaleString('ms-MY')} lagi)</button>` : '');
+    return `<p class="muted">${all.length.toLocaleString(LOC)} klip</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
+      (all.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="klip-more">Tunjuk lagi (${(all.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '');
   }
 
   // Semua rakaman live channel utama: RSS (terkini) + data/live.json (tab Live YouTube, semua siaran).
@@ -493,8 +508,8 @@
     const rec = S.liveAll.filter((v) => matchQ(v, q) && (f === 'semua' || v.speakerKey === f));
     if (!up.length && !rec.length) return '<p class="empty">Tiada siaran live sepadan.</p>';
     const shown = rec.slice(0, S.liveShown);
-    return upHtml + (rec.length ? `<section class="sec"><h2 class="h-sec">Rakaman live</h2><p class="muted">${rec.length.toLocaleString('ms-MY')} siaran</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
-      (rec.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="live-more">Tunjuk lagi (${(rec.length - shown.length).toLocaleString('ms-MY')} lagi)</button>` : '') + '</section>' : '');
+    return upHtml + (rec.length ? `<section class="sec"><h2 class="h-sec">Rakaman live</h2><p class="muted">${rec.length.toLocaleString(LOC)} siaran</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
+      (rec.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="live-more">Tunjuk lagi (${(rec.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '') + '</section>' : '');
   }
   function liveChips() {
     if (!S.liveAll) return '';
@@ -611,12 +626,183 @@
     });
   }
 
+  // ---------- Tetapan & notifikasi ----------
+  // Fail audio azan: audio/azan-<key>.mp3. "takbir" = saat tamat takbir pertama (Allahu Akbar x4).
+  const MUAZZIN = [
+    { key: 'makkah', name: 'Sheikh Ali Ahmad Mulla', place: 'Masjidil Haram, Makkah', takbir: 20 },
+    { key: 'madinah', name: 'Sheikh Essam Bukhari', place: 'Masjid Nabawi, Madinah', takbir: 20 },
+    { key: 'alafasy', name: 'Sheikh Mishary Rashid Alafasy', place: 'Kuwait', takbir: 18 }
+  ];
+  const DEF_SET = { solat: false, solatStyle: 'default', muazzin: 'makkah', azanType: 'full', video: true, live: true };
+  const prefs = () => ({ ...DEF_SET, ...store.get('set', {}) });
+  const NOTIF = 'Notification' in window && 'serviceWorker' in navigator;
+  const perm = () => (NOTIF ? Notification.permission : 'unsupported');
+
+  // Keadaan dikongsi dengan service worker (semakan latar belakang) melalui Cache Storage.
+  async function stateGet(k, d) { try { const r = await (await caches.open('pt-state')).match('/__' + k); return r ? await r.json() : d; } catch { return d; } }
+  async function stateSet(k, v) { try { await (await caches.open('pt-state')).put('/__' + k, new Response(JSON.stringify(v))); } catch { /* tiada storan */ } }
+  async function savePrefs(p) {
+    store.set('set', p);
+    await stateSet('prefs', p);
+    if (window.PTNative?.setPrefs) window.PTNative.setPrefs(p); // app Android native (akan datang)
+  }
+
+  async function notify(title, body, tag, url) {
+    if (perm() !== 'granted') return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(title, { body, tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: url || './#utama' } });
+    } catch { try { new Notification(title, { body, tag, icon: 'icons/icon-192.png' }); } catch { /* tidak disokong */ } }
+  }
+
+  // Video & siaran live baru: bandingkan dengan senarai yang pernah dilihat.
+  async function checkNew() {
+    const ids = S.videos.map((v) => v.id);
+    const seen = await stateGet('seen', null);
+    if (!seen) { await stateSet('seen', ids); return; }
+    const old = new Set(seen);
+    const fresh = S.videos.filter((v) => !old.has(v.id));
+    if (fresh.length) await stateSet('seen', [...new Set([...ids, ...seen])].slice(0, 500));
+    const p = prefs();
+    if (perm() !== 'granted') return;
+    const vids = fresh.filter((v) => v.live === 'none' && p.video && (!v.published || Date.now() - Date.parse(v.published) < 3 * 86400e3));
+    const lives = fresh.filter((v) => v.live !== 'none' && p.live);
+    const send = async (list, kind) => {
+      if (!list.length) return;
+      if (list.length > 3) { await notify(kind === 'live' ? (EN ? 'New live broadcasts' : 'Siaran langsung baru') : (EN ? 'New videos' : 'Video baru'), `${list.length} ${kind === 'live' ? (EN ? 'new live broadcasts' : 'siaran langsung baru') : (EN ? 'new videos' : 'video baru')} · PROmediaTAJDID`, 'pt-' + kind, kind === 'live' ? './#live' : './#utama'); return; }
+      for (const v of list) {
+        const head = kind === 'live'
+          ? (v.live === 'upcoming' ? (EN ? 'Live broadcast scheduled' : 'Siaran langsung dijadualkan') : v.live === 'live' ? (EN ? 'Live now' : 'Sedang live sekarang') : (EN ? 'New live recording' : 'Rakaman siaran langsung baru'))
+          : v.ch === 'short' ? (EN ? 'New clip' : 'Klip baru') : (EN ? 'New lecture' : 'Kuliah baru');
+        await notify(head, v.title, 'pt-' + v.id, kind === 'live' && v.live !== 'recorded' ? './#live' : './#tonton/' + v.id);
+      }
+    };
+    await send(vids, 'video');
+    await send(lives, 'live');
+  }
+  // Bila siaran yang dijadualkan bertukar menjadi live.
+  function notifyLiveStart(id) {
+    const done = store.get('liveNotified', []);
+    if (!id || done.includes(id) || !prefs().live) return;
+    store.set('liveNotified', [id, ...done].slice(0, 50));
+    const v = S.byId.get(id);
+    notify(EN ? 'PROmediaTAJDID is live now' : 'PROmediaTAJDID sedang live', v ? v.title : '', 'pt-live-' + id, './#live');
+  }
+
+  // Waktu solat: notifikasi tepat pada waktunya selagi app dibuka atau berjalan di latar belakang.
+  // (App Android native akan menjadualkan notifikasi dan azan walaupun app ditutup.)
+  let solatTimer = null;
+  let azanAudio = null;
+  const PRAYER_EN = { Subuh: 'Fajr', Zohor: 'Dhuhr', Asar: 'Asr', Maghrib: 'Maghrib', Isyak: 'Isha' };
+  async function scheduleSolat() {
+    clearTimeout(solatTimer); solatTimer = null;
+    const p = prefs();
+    if (!p.solat || !window.Solat || window.PTNative) return;
+    try {
+      const d = await Solat.days();
+      const nx = d.today && Solat.nextPrayer(d.today, d.tomorrow);
+      if (!nx) return;
+      const ms = nx.at * 1000 - Date.now();
+      if (ms > 24 * 3600e3) return;
+      solatTimer = setTimeout(() => {
+        const z = Solat.zone();
+        const name = EN ? PRAYER_EN[nx.label] || nx.label : nx.label;
+        notify(EN ? `${name} prayer time` : `Waktu ${name}`, EN ? `It is now time for ${name} prayer (${z.name}).` : `Telah masuk waktu solat ${name} bagi ${z.name}.`, 'pt-solat', './#utama');
+        if (p.solatStyle === 'azan') playAzan(p.muazzin, p.azanType);
+        setTimeout(scheduleSolat, 60 * 1000);
+      }, Math.max(0, ms));
+    } catch { /* cuba lagi bila app dibuka semula */ }
+  }
+  function stopAzan() { S.azanLive = false; if (azanAudio) { azanAudio.pause(); azanAudio = null; } document.querySelectorAll('[data-act="azan-test"]').forEach((b) => { b.lastChild.textContent = 'Dengar contoh'; }); }
+  function playAzan(key, type, btn) {
+    stopAzan();
+    const m = MUAZZIN.find((x) => x.key === key) || MUAZZIN[0];
+    const a = new Audio(`audio/azan-${m.key}.mp3`);
+    azanAudio = a;
+    S.azanLive = !btn; // azan sebenar (bukan contoh) terus berbunyi walaupun bertukar skrin
+    if (type === 'takbir') a.addEventListener('timeupdate', () => { if (a.currentTime >= m.takbir) stopAzan(); });
+    a.addEventListener('ended', stopAzan);
+    a.addEventListener('error', () => {
+      stopAzan();
+      const msg = document.getElementById('azan-msg');
+      if (msg) msg.textContent = 'Audio azan belum tersedia untuk muazzin ini.';
+    });
+    a.play().then(() => { if (btn) btn.lastChild.textContent = 'Henti'; }).catch(() => {});
+  }
+
+  async function askPermission() {
+    if (!NOTIF || perm() !== 'default') return perm();
+    try { return await Notification.requestPermission(); } catch { return perm(); }
+  }
+  async function registerPeriodic() {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if (!reg.periodicSync) return;
+      const st = await navigator.permissions.query({ name: 'periodic-background-sync' });
+      if (st.state === 'granted') await reg.periodicSync.register('pt-new', { minInterval: 60 * 60 * 1000 });
+    } catch { /* tidak disokong */ }
+  }
+
+  const sw = (key, on, title, sub) => `<label class="sw-row"><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>` +
+    `<input type="checkbox" role="switch" class="switch" data-set="${key}"${on ? ' checked' : ''}></label>`;
+  const seg = (act, cur, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, t]) =>
+    `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`).join('')}</div>`;
+  function pageTetapan() {
+    const p = prefs();
+    const pm = perm();
+    const wantsNotif = p.solat || p.video || p.live;
+    const permNote = pm === 'unsupported' ? '<p class="note">Telefon ini tidak menyokong notifikasi.</p>'
+      : pm === 'denied' ? '<p class="note">Notifikasi disekat untuk app ini. Benarkan dalam tetapan telefon.</p>'
+      : pm === 'default' && wantsNotif ? '<button type="button" class="btn" data-act="notif-allow">Benarkan notifikasi</button>' : '';
+    return `<div class="stack settings">
+      <h1 class="h-page">Tetapan</h1>
+      <section class="set-card"><h2 class="h-sec">Bahasa</h2>
+        ${seg('lang', window.I18N?.lang || 'ms', [['ms', 'Bahasa Melayu'], ['en', 'English']], 'Bahasa')}</section>
+      <section class="set-card"><h2 class="h-sec">Notifikasi waktu solat</h2>
+        ${sw('solat', p.solat, 'Notifikasi waktu solat', 'Beritahu setiap kali masuk waktu solat')}
+        ${p.solat ? `<div class="set-sub"><p class="set-label">Gaya notifikasi</p>
+          ${seg('solat-style', p.solatStyle, [['default', 'Notifikasi biasa'], ['azan', 'Azan']], 'Gaya notifikasi')}
+          ${p.solatStyle === 'azan' ? `<p class="set-label">Muazzin</p>
+            <div class="opts" role="radiogroup" aria-label="Muazzin">${MUAZZIN.map((m) =>
+              `<button type="button" class="opt" role="radio" data-act="muazzin" data-v="${m.key}" aria-checked="${p.muazzin === m.key}"><b>${esc(m.name)}</b><small>${esc(m.place)}</small></button>`).join('')}</div>
+            <p class="set-label">Jenis azan</p>
+            ${seg('azan-type', p.azanType, [['full', 'Azan penuh'], ['takbir', 'Takbir pertama sahaja']], 'Jenis azan')}
+            <button type="button" class="btn ghost" data-act="azan-test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>Dengar contoh</button>
+            <p class="muted" id="azan-msg" role="status" style="margin:0"></p>` : ''}</div>` : ''}
+      </section>
+      <section class="set-card"><h2 class="h-sec">Notifikasi kandungan</h2>
+        ${sw('video', p.video, 'Video baru', 'Beritahu bila video baru dimuat naik di kedua-dua channel')}
+        ${sw('live', p.live, 'Siaran langsung baru', 'Beritahu bila siaran langsung baru dijadualkan atau bermula')}
+      </section>
+      ${permNote}
+      <footer class="set-foot">
+        <p class="copy">© ${new Date().getFullYear()} PROmediaTAJDID</p>
+        <p>Seliaan penuh <a href="mailto:lokman@promediatajdid.tv">lokman@promediatajdid.tv</a></p>
+      </footer>
+    </div>`;
+  }
+  async function setPref(k, v) {
+    const p = { ...prefs(), [k]: v };
+    await savePrefs(p);
+    if (v === true || k === 'solatStyle') { await askPermission(); registerPeriodic(); }
+    scheduleSolat();
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+  }
+
   // ---------- laluan ----------
+  const TAB_ORDER = ['utama', 'penuh', 'klip', 'live', 'donate', 'tetapan'];
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function render() {
     const r = current();
     stopPlayer();
+    if (r !== 'tetapan' && azanAudio && !S.azanLive) stopAzan();
     const tab = r.startsWith('siri/') || r === 'zon' ? 'utama' : r === 'pustaka' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
+    // peralihan: tab di kanan masuk dari kanan, tab di kiri masuk dari kiri
+    const iNew = TAB_ORDER.indexOf(tab), iOld = TAB_ORDER.indexOf(S.lastTab);
+    const slide = S.lastTab && tab !== S.lastTab && iNew >= 0 && iOld >= 0 ? (iNew > iOld ? 'from-right' : 'from-left') : '';
+    S.lastTab = tab;
     document.querySelectorAll('.tabs a').forEach((a) => {
       if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -627,6 +813,7 @@
     else if (r === 'playlist') html = pagePlaylists();
     else if (r.startsWith('playlist/')) html = pagePlaylist(r.slice(9));
     else if (r === 'donate') html = pageDonate();
+    else if (r === 'tetapan') html = pageTetapan();
     else if (r === 'klip') html = pageKlip();
     else if (r === 'live') html = pageLive();
     else if (r === 'tonton-live') { location.replace('#live'); return; }
@@ -635,6 +822,7 @@
     else if (r.startsWith('tonton/')) html = pageTonton(r.slice(7));
     else html = pageUtama();
     view.innerHTML = html;
+    if (slide) { view.classList.remove('from-right', 'from-left'); void view.offsetWidth; view.classList.add(slide); }
     window.scrollTo(0, 0);
     if (r.startsWith('tonton/')) mountPlayer(r.slice(7));
     if (r.startsWith('playlist/') && S.pl.has(r.slice(9))) mountPlaylist(r.slice(9));
@@ -662,6 +850,12 @@
     else if (act === 'live-more') { S.liveShown += 100; liveSearch(); }
     else if (act === 'klip-more') { S.klipShown += 100; document.getElementById('klip-results').innerHTML = klipResults(); }
     else if (act === 'zon-gps') Solat.gps();
+    else if (act === 'lang') { if (b.dataset.v !== (window.I18N?.lang || 'ms')) window.I18N?.set(b.dataset.v); }
+    else if (act === 'solat-style') setPref('solatStyle', b.dataset.v);
+    else if (act === 'muazzin') setPref('muazzin', b.dataset.v);
+    else if (act === 'azan-type') setPref('azanType', b.dataset.v);
+    else if (act === 'azan-test') { if (azanAudio) stopAzan(); else { const p = prefs(); playAzan(p.muazzin, p.azanType, b); } }
+    else if (act === 'notif-allow') askPermission().then(() => { registerPeriodic(); render(); });
     else if (act === 'zon-pick') Solat.pick(b.dataset.code);
     else if (act === 'save') {
       const sv = saved();
@@ -672,6 +866,9 @@
       b.setAttribute('aria-pressed', on);
       b.lastChild.textContent = on ? 'Disimpan' : 'Simpan';
     }
+  });
+  view.addEventListener('change', (e) => {
+    if (e.target.matches('.switch[data-set]')) setPref(e.target.dataset.set, e.target.checked);
   });
   view.addEventListener('input', (e) => {
     if (e.target.id === 'zon-q') { Solat.zoneList(e.target.value); return; }
@@ -749,6 +946,7 @@
     S.liveBusy = false;
     // Jika YouTube tidak menjawab, percaya status dari server.
     S.liveId = found || (unknown ? (cands.find((v) => v.live === 'live')?.id || null) : null);
+    if (S.liveId && S.liveId !== before) notifyLiveStart(S.liveId);
     if (!found && !unknown) for (const v of cands) if (v.live === 'live') v.live = 'recorded';
     S.liveChecking = false;
     const r = current();
@@ -762,12 +960,22 @@
   }
 
   // ---------- mula ----------
-  load().then(() => { S.liveChecking = liveCandidates().length > 0; render(); checkLive(); });
+  load().then(() => {
+    S.liveChecking = liveCandidates().length > 0; render(); checkLive();
+    checkNew(); scheduleSolat(); stateSet('prefs', prefs());
+    // Muat awal senarai besar di latar belakang supaya tab Penuh/Klip/Live terus terbuka.
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
+    idle(() => {
+      loadViews().then(() => { if (S.views && document.activeElement?.type !== 'search' && !player) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
+      loadPenuh().catch(() => {}); loadKlip().catch(() => {}); loadLive().catch(() => {});
+    });
+  });
   setInterval(checkLive, 2 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLive(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkLive(); scheduleSolat(); } });
   setInterval(async () => {
     if (document.hidden) return;
     await load();
+    checkNew();
     if (S.klip) { S.klip = null; await loadKlip(); } // masukkan klip baru dari RSS
     if (S.liveAll) { S.liveAll = null; await loadLive(); }
     const r = current();

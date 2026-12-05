@@ -14,16 +14,12 @@ window.Solat = (() => {
   const ymdMY = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
   const hm = (sec) => new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ })
     .format(new Date(sec * 1000)).replace(/\s?[ap]m$/i, '');
-  const hour = () => Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: TZ }).format(new Date()));
 
   function hijri(s) {
     const m = String(s || '').match(/^(\d+)-(\d+)-(\d+)$/);
     return m ? `${Number(m[3])} ${HIJRI[Number(m[2]) - 1] || ''} ${m[1]}H` : '';
   }
-  function greet() {
-    const h = hour();
-    return h < 12 ? 'Selamat pagi' : h < 14 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam';
-  }
+  const greet = () => 'Assalamualaikum';
 
   // Takwim sebulan, disimpan dalam telefon supaya terus keluar walaupun internet lemah.
   const pending = new Map();
@@ -103,7 +99,7 @@ window.Solat = (() => {
         <div class="cd" role="timer" aria-label="Masa berbaki">${clock}<span id="solat-cd" data-at="${nx.at}">${countdown(nx.at)}</span></div>
       </div>` : ''}
       <ul class="solat-five">${chips}</ul>
-      <p class="solat-extra">Imsak <b>${hm(today.imsak)}</b> · Syuruk <b>${hm(today.syuruk)}</b> · Dhuha <b>${hm(today.dhuha)}</b></p>`;
+      <p class="solat-extra">Syuruk <b>${hm(today.syuruk)}</b> · Dhuha <b>${hm(today.dhuha)}</b></p>`;
   }
 
   async function fill() {
@@ -192,5 +188,5 @@ window.Solat = (() => {
     }, () => { if (msg) msg.textContent = 'Akses lokasi tidak dibenarkan. Pilih zon dari senarai.'; }, { timeout: 15000, maximumAge: 600000 });
   }
 
-  return { shell, fill, zonePage, zoneList, pick, gps };
+  return { shell, fill, zonePage, zoneList, pick, gps, days, nextPrayer, hm, zone };
 })();
