@@ -199,6 +199,7 @@
     return { title: t, speaker, topic, date };
   }
   const MIN_FULL = 600; // saat
+  const KEEP_SHORT = /nama-nama allah yang indah/i; // siri kuliah pendek yang tetap dikira kuliah penuh
   async function loadPenuh() {
     if (S.penuh) return S.penuh;
     let extra = [];
@@ -211,7 +212,7 @@
     for (const x of extra) {
       if (map.has(x.id) || liveIds.has(x.id) || isLiveTitle(x.t)) continue;
       // klip pendek (bawah 10 minit) ada dalam tab Klip, bukan kuliah penuh
-      if (x.d && x.d < MIN_FULL) continue;
+      if (x.d && x.d < MIN_FULL && !KEEP_SHORT.test(x.t)) continue;
       const p = parseRaw(x.t);
       map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, date: p.date, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: p.date ? p.date + 'T12:00:00+08:00' : null, fromPl: true });
     }
