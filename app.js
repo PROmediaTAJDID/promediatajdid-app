@@ -203,9 +203,12 @@
     let extra = [];
     try { const r = await fetch('data/penuh.json', { cache: 'no-cache' }); if (r.ok) extra = await r.json(); } catch { /* guna RSS sahaja */ }
     const map = new Map();
-    for (const v of S.videos) if (v.ch === 'full' && v.live !== 'upcoming') map.set(v.id, v);
+    // Siaran live (sedang/akan datang/rakaman live) ada dalam tab Live, jadi tidak dimasukkan di sini.
+    const liveIds = new Set(S.videos.filter((v) => v.live && v.live !== 'none').map((v) => v.id));
+    const isLiveTitle = (t) => /\u{1F534}|\blive\b/iu.test(t || '');
+    for (const v of S.videos) if (v.ch === 'full' && !liveIds.has(v.id) && !isLiveTitle(v.title)) map.set(v.id, v);
     for (const x of extra) {
-      if (map.has(x.id)) continue;
+      if (map.has(x.id) || liveIds.has(x.id) || isLiveTitle(x.t)) continue;
       const p = parseRaw(x.t);
       map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, date: p.date, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: p.date ? p.date + 'T12:00:00+08:00' : null, fromPl: true });
     }
@@ -217,16 +220,21 @@
     return list;
   }
 
+  // Sub-tab dalam tab Penuh: Semua kuliah | Playlist
+  const subTabs = (on) => `<h1 class="h-page">Kuliah penuh</h1><nav class="subtabs" aria-label="Kuliah penuh">` +
+    `<a href="#penuh"${on === 'penuh' ? ' aria-current="page"' : ''}>Semua kuliah</a>` +
+    `<a href="#playlist"${on === 'playlist' ? ' aria-current="page"' : ''}>Playlist${S.pls ? ` <span>${S.pls.length}</span>` : ''}</a></nav>`;
+
   function pagePenuh() {
     if (!S.penuh) {
       loadPenuh().then(() => { if (current() === 'penuh') render(); });
-      return '<div class="stack"><h1 class="h-page">Kuliah penuh</h1><p class="loading">Memuatkan semua kuliah…</p></div>';
+      return `<div class="stack">${subTabs('penuh')}<p class="loading">Memuatkan semua kuliah…</p></div>`;
     }
     const sp = speakers(S.penuh).slice(0, 15);
     const f = S.lib.filter;
     const chip = (key, label) => `<button type="button" class="chip" data-act="lib-filter" data-key="${esc(key)}" aria-pressed="${f === key}">${esc(label)}</button>`;
     return `<div class="stack">
-      <h1 class="h-page">Kuliah penuh</h1>
+      ${subTabs('penuh')}
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="lib-q" type="search" placeholder="Cari tajuk, kitab atau penceramah" value="${esc(S.lib.q)}" autocomplete="off" aria-label="Cari kuliah"></label>
       <div class="chips" role="group" aria-label="Penapis">${chip('semua', 'Semua')}${chip('disimpan', 'Disimpan')}${sp.map((x) => chip(x.key, x.name)).join('')}</div>
@@ -272,10 +280,10 @@
     if (!S.pls) {
       loadPlaylists().then(() => { if (current() === 'playlist') render(); })
         .catch(() => { if (current() === 'playlist') view.innerHTML = '<p class="empty">Senarai playlist tidak dapat dimuatkan. Semak sambungan internet.</p>'; });
-      return '<div class="stack"><h1 class="h-page">Playlist</h1><p class="loading">Memuatkan playlist…</p></div>';
+      return `<div class="stack">${subTabs('playlist')}<p class="loading">Memuatkan playlist…</p></div>`;
     }
     return `<div class="stack">
-      <h1 class="h-page">Playlist</h1>
+      ${subTabs('playlist')}
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="pl-q" type="search" placeholder="Cari playlist, kitab atau penceramah" value="${esc(S.plQ)}" autocomplete="off" aria-label="Cari playlist"></label>
       <div id="pl-results">${plResults()}</div>
@@ -495,7 +503,7 @@
   function render() {
     const r = current();
     stopPlayer();
-    const tab = r.startsWith('siri/') || r === 'zon' ? 'utama' : r === 'pustaka' ? 'penuh' : r.split('/')[0];
+    const tab = r.startsWith('siri/') || r === 'zon' ? 'utama' : r === 'pustaka' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
     document.querySelectorAll('.tabs a').forEach((a) => {
       if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
