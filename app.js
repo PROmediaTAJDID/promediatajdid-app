@@ -652,7 +652,7 @@
     if (perm() !== 'granted') return;
     try {
       const reg = await navigator.serviceWorker.ready;
-      await reg.showNotification(title, { body, tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: url || './#utama' } });
+      await reg.showNotification(title, { body, tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { pt: true, url: url || './#utama' } });
     } catch { try { new Notification(title, { body, tag, icon: 'icons/icon-192.png' }); } catch { /* tidak disokong */ } }
   }
 
@@ -665,7 +665,7 @@
     const fresh = S.videos.filter((v) => !old.has(v.id));
     if (fresh.length) await stateSet('seen', [...new Set([...ids, ...seen])].slice(0, 500));
     const p = prefs();
-    if (perm() !== 'granted') return;
+    if (perm() !== 'granted' || S.osOn) return; // bila OneSignal aktif, notifikasi dihantar dari pelayan
     const vids = fresh.filter((v) => v.live === 'none' && p.video && (!v.published || Date.now() - Date.parse(v.published) < 3 * 86400e3));
     const lives = fresh.filter((v) => v.live !== 'none' && p.live);
     const send = async (list, kind) => {
@@ -684,7 +684,7 @@
   // Bila siaran yang dijadualkan bertukar menjadi live.
   function notifyLiveStart(id) {
     const done = store.get('liveNotified', []);
-    if (!id || done.includes(id) || !prefs().live) return;
+    if (!id || done.includes(id) || !prefs().live || S.osOn) return;
     store.set('liveNotified', [id, ...done].slice(0, 50));
     const v = S.byId.get(id);
     notify(EN ? 'PROmediaTAJDID is live now' : 'PROmediaTAJDID sedang live', v ? v.title : '', 'pt-live-' + id, './#live');
@@ -729,6 +729,31 @@
       if (msg) msg.textContent = 'Audio azan belum tersedia untuk muazzin ini.';
     });
     a.play().then(() => { if (btn) btn.lastChild.textContent = 'Henti'; }).catch(() => {});
+  }
+
+  // OneSignal: langganan push dari pelayan. Tag "video"/"live" ikut togol dalam Tetapan.
+  const OS_APP = '500371b2-d766-424b-a4e7-c896d8019dda';
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async (OneSignal) => {
+    try {
+      await OneSignal.init({ appId: OS_APP, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: './' }, autoResubscribe: true, notifyButton: { enable: false } });
+      S.os = OneSignal;
+      OneSignal.User.PushSubscription.addEventListener('change', () => { S.osOn = !!OneSignal.User.PushSubscription.optedIn; stateSet('os', S.osOn); });
+      syncOS();
+    } catch { /* OneSignal tidak dapat dimuatkan: guna semakan dalam app */ }
+  });
+  async function syncOS() {
+    const OS = S.os;
+    if (!OS) return;
+    const p = prefs();
+    try {
+      if ((p.video || p.live) && perm() === 'granted' && !OS.User.PushSubscription.optedIn) await OS.User.PushSubscription.optIn();
+      if (!p.video && !p.live && OS.User.PushSubscription.optedIn) await OS.User.PushSubscription.optOut();
+      await OS.User.addTags({ video: p.video ? '1' : '0', live: p.live ? '1' : '0' });
+      OS.User.setLanguage?.(EN ? 'en' : 'ms');
+    } catch { /* cuba lagi kemudian */ }
+    S.osOn = !!OS.User.PushSubscription.optedIn;
+    stateSet('os', S.osOn);
   }
 
   async function askPermission() {
@@ -787,6 +812,7 @@
     const p = { ...prefs(), [k]: v };
     await savePrefs(p);
     if (v === true || k === 'solatStyle') { await askPermission(); registerPeriodic(); }
+    if (k === 'video' || k === 'live') syncOS();
     scheduleSolat();
     const y = window.scrollY;
     render();
@@ -857,7 +883,7 @@
     else if (act === 'muazzin') setPref('muazzin', b.dataset.v);
     else if (act === 'azan-type') setPref('azanType', b.dataset.v);
     else if (act === 'azan-test') { if (azanAudio) stopAzan(); else { const p = prefs(); playAzan(p.muazzin, p.azanType, b); } }
-    else if (act === 'notif-allow') askPermission().then(() => { registerPeriodic(); render(); });
+    else if (act === 'notif-allow') askPermission().then(() => { registerPeriodic(); syncOS(); render(); });
     else if (act === 'zon-pick') Solat.pick(b.dataset.code);
     else if (act === 'save') {
       const sv = saved();
@@ -984,5 +1010,6 @@
     // jangan ganggu pengguna yang sedang menaip dalam kotak carian
     if ((r === 'utama' || r === 'live' || r === 'klip') && document.activeElement?.type !== 'search') render();
   }, 5 * 60 * 1000);
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // OneSignal mendaftar service worker yang sama (sw.js). Jika OneSignal tidak dimuatkan (contoh luar talian), daftar sendiri.
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => setTimeout(() => { if (!S.os) navigator.serviceWorker.register('sw.js').catch(() => {}); }, 8000));
 }

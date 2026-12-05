@@ -107,6 +107,7 @@ data/videos.json                 senarai video (dijana automatik — jangan edit
 data/playlists.json, playlist/   senarai playlist & isinya (dijana automatik, disemak sejam sekali)
 data/penuh.json                  semua video unik dari playlist (untuk tab Penuh)
 scripts/update-playlists.mjs     penarik playlist channel (tanpa kunci API)
+scripts/notify.mjs               hantar notifikasi push OneSignal (video/siaran live baru); perlu secret ONESIGNAL_API_KEY
 scripts/update-klip.mjs          (juga data/views.json: bilangan tontonan, setiap 6 jam) penarik semua video & Shorts channel short -> data/klip.json, semua rakaman live channel utama -> data/live.json, dan semua video channel utama -> data/semua.json (tanpa kunci API, sejam sekali)
 scripts/update-feed.mjs          penarik data YouTube
 config/channels.json             ID channel & nama penceramah

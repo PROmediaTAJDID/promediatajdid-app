@@ -39,6 +39,11 @@ jobs:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: node scripts/update-feed.mjs ${{ inputs.backfill && '--backfill' || '' }}
 
+      - name: Hantar notifikasi video & siaran live baru
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        run: node scripts/notify.mjs
+
       - name: Tarik playlist channel
         run: node scripts/update-playlists.mjs
 

@@ -1,5 +1,7 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
-const CACHE = 'pt-shell-v17';
+// Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
+try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
+const CACHE = 'pt-shell-v18';
 const DATA = 'pt-data-v1';
 const SHELL = ['./', './index.html', './styles.css', './i18n.js', './app.js', './solat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr.png'];
 // Senarai besar: terus guna simpanan dalam telefon, kemas kini di latar belakang.
@@ -46,6 +48,7 @@ self.addEventListener('fetch', (e) => {
 
 // ---------- notifikasi ----------
 self.addEventListener('notificationclick', (e) => {
+  if (!e.notification.data?.pt) return; // notifikasi OneSignal dikendalikan oleh OneSignal
   e.notification.close();
   const target = new URL(e.notification.data?.url || './#utama', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
@@ -59,7 +62,7 @@ async function stateGet(k, d) { try { const r = await (await caches.open('pt-sta
 async function stateSet(k, v) { await (await caches.open('pt-state')).put('/__' + k, new Response(JSON.stringify(v))); }
 async function checkNew() {
   const prefs = await stateGet('prefs', null);
-  if (!prefs || (!prefs.video && !prefs.live)) return;
+  if (!prefs || (!prefs.video && !prefs.live) || (await stateGet('os', false))) return; // OneSignal sudah hantar
   const res = await fetch('./data/videos.json', { cache: 'no-cache' });
   if (!res.ok) return;
   const videos = ((await res.json()).videos || []).filter((v) => v && v.id);
@@ -73,7 +76,7 @@ async function checkNew() {
   const pick = fresh.filter((v) => (v.live === 'none' ? prefs.video && (!v.published || Date.now() - Date.parse(v.published) < 3 * 86400e3) : prefs.live)).slice(0, 3);
   for (const v of pick) {
     const head = v.live === 'upcoming' ? 'Siaran langsung dijadualkan' : v.live === 'live' ? 'Sedang live sekarang' : v.live === 'recorded' ? 'Rakaman siaran langsung baru' : v.ch === 'short' ? 'Klip baru' : 'Kuliah baru';
-    await self.registration.showNotification(head, { body: v.title, tag: 'pt-' + v.id, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: v.live === 'none' || v.live === 'recorded' ? './#tonton/' + v.id : './#live' } });
+    await self.registration.showNotification(head, { body: v.title, tag: 'pt-' + v.id, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { pt: true, url: v.live === 'none' || v.live === 'recorded' ? './#tonton/' + v.id : './#live' } });
   }
 }
 self.addEventListener('periodicsync', (e) => { if (e.tag === 'pt-new') e.waitUntil(checkNew().catch(() => {})); });
