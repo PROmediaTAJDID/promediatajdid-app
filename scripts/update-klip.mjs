@@ -51,6 +51,11 @@ function collect(o, out = { items: [], next: null }) {
   if (!o || typeof o !== 'object') return out;
   if (o.lockupViewModel) { out.items.push({ kind: 'video', l: o.lockupViewModel }); return out; }
   if (o.shortsLockupViewModel) { out.items.push({ kind: 'short', l: o.shortsLockupViewModel }); return out; }
+  if (o.continuationItemViewModel) { // format baru YouTube (halaman playlist)
+    const t = o.continuationItemViewModel.continuationCommand?.innertubeCommand?.continuationCommand?.token;
+    if (t && !out.next) out.next = t;
+    return out;
+  }
   if (o.continuationItemRenderer) {
     const t = o.continuationItemRenderer.continuationEndpoint?.continuationCommand?.token;
     if (t && !out.next) out.next = t;

@@ -17,7 +17,7 @@ const OUT = path.join(ROOT, 'data', 'playlists.json');
 const PL_DIR = path.join(ROOT, 'data', 'playlist');
 const CONFIG = JSON.parse(await fs.readFile(path.join(ROOT, 'config', 'channels.json'), 'utf8'));
 const FORCE = process.argv.includes('--force');
-const MAX_VIDEOS = 500;
+const MAX_VIDEOS = 5000;
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 
 let clientVersion = '2.20261203.03.00';
@@ -47,6 +47,20 @@ async function more(token) {
 function collect(o, out = { lockups: [], next: null }) {
   if (!o || typeof o !== 'object') return out;
   if (o.lockupViewModel) { out.lockups.push(o.lockupViewModel); return out; }
+  if (o.playlistVideoRenderer) { // format lama YouTube (sesetengah playlist)
+    const r = o.playlistVideoRenderer;
+    out.lockups.push({
+      contentType: 'LOCKUP_CONTENT_TYPE_VIDEO', contentId: r.videoId,
+      metadata: { lockupMetadataViewModel: { title: { content: r.title?.runs?.map((x) => x.text).join('') || r.title?.simpleText || '' } } },
+      contentImage: { thumbnailBadgeViewModel: { text: r.lengthText?.simpleText || '' } }
+    });
+    return out;
+  }
+  if (o.continuationItemViewModel) { // format baru YouTube (halaman playlist)
+    const t = o.continuationItemViewModel.continuationCommand?.innertubeCommand?.continuationCommand?.token;
+    if (t && !out.next) out.next = t;
+    return out;
+  }
   if (o.continuationItemRenderer) {
     const t = o.continuationItemRenderer.continuationEndpoint?.continuationCommand?.token;
     if (t && !out.next) out.next = t; // token pertama = sambungan senarai (yang lain untuk halaman About)
@@ -84,7 +98,7 @@ async function allLockups(firstData, type, limit) {
   let { lockups, next } = collect(firstData);
   let items = lockups.filter((l) => l.contentType === type);
   let guard = 0;
-  while (next && items.length < limit && guard++ < 40) {
+  while (next && items.length < limit && guard++ < 200) {
     const j = await more(next);
     const c = collect(j.onResponseReceivedActions || j);
     items = items.concat(c.lockups.filter((l) => l.contentType === type));
@@ -138,8 +152,8 @@ async function main() {
     const p = { id, title: title(l), count: Number((badgeText(l) || '').replace(/[^\d]/g, '')) || null, thumb: firstImage(l) };
     const prev = oldById.get(id);
     const have = await readJson(plFile(id));
-    // Baca semula video playlist hanya jika bilangan berubah, fail tiada, atau --force.
-    if (FORCE || !have || !prev || prev.count !== p.count || !have.videos?.length) {
+    // Baca semula video playlist jika bilangan berubah, fail tiada/tak lengkap, atau --force.
+    if (FORCE || !have || !prev || prev.count !== p.count || !have.videos?.length || (p.count && have.videos.length < p.count - 2)) {
       try {
         await sleep(400);
         const vids = await retry(async () => allLockups(await page(`https://www.youtube.com/playlist?list=${id}`), 'LOCKUP_CONTENT_TYPE_VIDEO', MAX_VIDEOS));
