@@ -198,6 +198,7 @@
     if ((m = t.match(/^(.{3,60}?)\s?:\s+(.+)$/))) { speaker = m[1].replace(/^SS\s+/i, '').trim(); topic = m[2].trim(); }
     return { title: t, speaker, topic, date };
   }
+  const MIN_FULL = 600; // saat
   async function loadPenuh() {
     if (S.penuh) return S.penuh;
     let extra = [];
@@ -209,6 +210,8 @@
     for (const v of S.videos) if (v.ch === 'full' && !liveIds.has(v.id) && !isLiveTitle(v.title)) map.set(v.id, v);
     for (const x of extra) {
       if (map.has(x.id) || liveIds.has(x.id) || isLiveTitle(x.t)) continue;
+      // klip pendek (bawah 10 minit) ada dalam tab Klip, bukan kuliah penuh
+      if (x.d && x.d < MIN_FULL) continue;
       const p = parseRaw(x.t);
       map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, date: p.date, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: p.date ? p.date + 'T12:00:00+08:00' : null, fromPl: true });
     }
@@ -222,7 +225,7 @@
 
   // Sub-tab dalam tab Penuh: Semua kuliah | Playlist
   const subTabs = (on) => `<h1 class="h-page">Kuliah penuh</h1><nav class="subtabs" aria-label="Kuliah penuh">` +
-    `<a href="#penuh"${on === 'penuh' ? ' aria-current="page"' : ''}>Semua kuliah</a>` +
+    `<a href="#penuh"${on === 'penuh' ? ' aria-current="page"' : ''}>Semua Kuliah</a>` +
     `<a href="#playlist"${on === 'playlist' ? ' aria-current="page"' : ''}>Playlist${S.pls ? ` <span>${S.pls.length}</span>` : ''}</a></nav>`;
 
   function pagePenuh() {
