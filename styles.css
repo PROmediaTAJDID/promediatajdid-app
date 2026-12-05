@@ -259,3 +259,85 @@ html, body { overflow-x: clip; }
 .set-foot .copy { opacity: .6; font-weight: 600; }
 .set-foot a { color: inherit; }
 .credit { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+/* ---------- Zikir pagi & petang ---------- */
+.zk-home { display: grid; grid-template-columns: 52px minmax(0, 1fr) 28px; align-items: center; gap: 14px; padding: 14px 14px 14px 12px; border-radius: 16px; background: var(--ink); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+.zk-home .zk-ic { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--red); color: #fff; }
+.zk-home .zk-ic svg { width: 28px; height: 28px; }
+.zk-hb { display: grid; gap: 4px; }
+.zk-ht { font-size: 16px; font-weight: 800; }
+.zk-hs { font-size: 12.5px; color: rgba(255,255,255,.72); }
+.zk-bar { display: block; height: 4px; border-radius: 4px; background: rgba(127,127,127,.28); overflow: hidden; margin-top: 4px; }
+.zk-bar i { display: block; height: 100%; background: var(--red); border-radius: 4px; transition: width .3s; }
+.zk-home .zk-go { color: rgba(255,255,255,.7); display: grid; place-items: center; }
+.zk-home.all .zk-go { color: #5BD07A; }
+
+.zk-head { display: flex; gap: 10px; align-items: flex-start; }
+.zk-head .h-page { margin: 0; }
+.zk-head .muted { margin: 2px 0 0; font-size: 13px; }
+.zk-back { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--card); border: 1px solid var(--line); margin-top: 2px; }
+.zk-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #E8E6E2; border-radius: 12px; }
+.zk-seg a { min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.zk-seg a svg { width: 18px; height: 18px; }
+.zk-seg a[aria-current="page"] { background: var(--card); color: var(--red-text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.zk-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 13px; color: var(--muted); }
+.zk-sum b { color: var(--ink); font-size: 15px; }
+.zk-start { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 16px; border-radius: 12px; background: var(--red); color: #fff; font-weight: 800; font-size: 14px; white-space: nowrap; }
+.zk-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; scroll-margin-top: 80px; transition: border-color .2s, background .2s; }
+.zk-card.done { border-color: #A7D8B5; background: #F4FBF6; }
+.zk-top { display: flex; align-items: center; gap: 8px; }
+.zk-no { min-width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 12px; font-weight: 800; }
+.zk-note { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.zk-n { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--red-text); background: #FBE9E7; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+.zk-ar { font-family: "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Geeza Pro", "Traditional Arabic", serif; font-size: 24px; line-height: 2.05; text-align: right; margin: 12px 0 6px; color: var(--ink); }
+.zk-tr { font-size: 13.5px; font-style: italic; color: var(--muted); margin: 0 0 8px; line-height: 1.55; }
+.zk-ms { font-size: 15px; line-height: 1.6; margin: 0; }
+.zk-fad { font-size: 13px; line-height: 1.5; background: #F6F5F3; border-left: 3px solid var(--red); padding: 8px 10px; border-radius: 0 8px 8px 0; margin: 10px 0 0; color: var(--ink-2); }
+.zk-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.zk-ref { font-size: 12px; color: var(--muted); }
+.zk-cnt { display: inline-flex; align-items: center; gap: 4px; min-width: 76px; min-height: 40px; justify-content: center; padding: 0 14px; border-radius: 20px; border: 0; background: var(--ink); color: #fff; font-size: 14px; cursor: pointer; flex-shrink: 0; }
+.zk-cnt svg { width: 16px; height: 16px; }
+.zk-card.done .zk-cnt { background: #2E9B53; }
+.zk-reset { justify-self: center; background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; padding: 8px; cursor: pointer; }
+
+/* mod zikir: skrin penuh */
+body.zk-on { padding-bottom: 0; }
+body.zk-on .top, body.zk-on .tabs { display: none; }
+.zk-focus { position: fixed; inset: 0; z-index: 50; background: #0E0E0E; color: #fff; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.zk-fbar { display: grid; grid-template-columns: 44px 1fr 56px; align-items: center; padding: 8px 10px; }
+.zk-fbar b { text-align: center; font-size: 15px; }
+.zk-fbar span { text-align: right; font-size: 13px; color: rgba(255,255,255,.65); padding-right: 6px; }
+.zk-x { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: #fff; }
+.zk-fprog { height: 3px; background: rgba(255,255,255,.12); }
+.zk-fprog i { display: block; height: 100%; background: var(--red); transition: width .3s; }
+.zk-fcard { overflow-y: auto; margin: 14px; padding: 16px; border-radius: 18px; background: #1A1A1A; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; transition: background .2s; }
+.zk-fcard.done { background: #13261A; }
+.zk-fcard .zk-no { background: var(--red); }
+.zk-fcard .zk-note { color: rgba(255,255,255,.8); }
+.zk-fcard .zk-n { background: rgba(215,38,30,.18); color: #FF8A80; }
+.zk-fcard .zk-ar { color: #fff; font-size: 27px; line-height: 2.1; }
+.zk-fcard .zk-tr { color: rgba(255,255,255,.6); }
+.zk-fcard .zk-ms { color: rgba(255,255,255,.88); }
+.zk-hint { text-align: center; font-size: 12px; color: rgba(255,255,255,.4); margin: 18px 0 0; }
+.zk-fctl { display: flex; align-items: center; justify-content: center; gap: 34px; padding: 6px 0 18px; }
+.zk-nav { width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: none; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.zk-nav:disabled { opacity: .3; }
+.zk-ring { position: relative; width: 96px; height: 96px; border: 0; background: none; padding: 0; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zk-ring:active { transform: scale(.96); }
+.zk-rsvg { position: absolute; inset: 0; width: 96px; height: 96px; transform: rotate(-90deg); }
+.zk-rbg { fill: #1A1A1A; stroke: rgba(255,255,255,.12); stroke-width: 6; }
+.zk-rfg { fill: none; stroke: var(--red); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset .2s; }
+.zk-ring.done .zk-rfg { stroke: #3CC46B; }
+.zk-ring > span { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 1px; }
+.zk-ring b { font-size: 28px; font-weight: 800; }
+.zk-ring small { font-size: 13px; color: rgba(255,255,255,.6); }
+.zk-fin { grid-template-rows: auto minmax(0, 1fr); }
+.zk-finb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+.zk-finb h2 { margin: 0; font-size: 22px; }
+.zk-finb .muted { color: rgba(255,255,255,.65); margin: 0 0 12px; }
+.zk-finb .zk-ar { text-align: center; margin: 4px 0 0; font-size: 30px; color: #fff; }
+.zk-tick { width: 72px; height: 72px; border-radius: 50%; background: #2E9B53; display: grid; place-items: center; animation: zkpop .4s cubic-bezier(.2, .8, .2, 1.3); }
+.zk-tick svg { width: 38px; height: 38px; stroke-width: 3; color: #fff; }
+@keyframes zkpop { from { transform: scale(.4); opacity: 0; } }
+.zk-finb .zk-start { width: min(320px, 100%); }
+.zk-sec { width: min(320px, 100%); min-height: 42px; display: grid; place-items: center; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: none; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
