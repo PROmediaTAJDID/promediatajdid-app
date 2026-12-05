@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -79,3 +79,13 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
         if: steps.commit.outputs.changed == 'true' || github.event_name != 'schedule'
+        continue-on-error: true
+
+      # GitHub Pages kadang-kadang gagal sementara ("Deployment failed, try again later"): cuba sekali lagi
+      - name: Tunggu sebelum cuba terbit semula
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+
+      - id: deploy2
+        uses: actions/deploy-pages@v4
+        if: steps.deploy.outcome == 'failure'
