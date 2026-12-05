@@ -56,7 +56,11 @@
   const fmtTime = (iso) => new Intl.DateTimeFormat(LOC, { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
   const todayMY = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
 
-  const ttl = (v) => (v.speaker && v.topic ? v.topic : v.title);
+  // Video 4K: penanda "(4K)" dalam tajuk asal YouTube. Penanda dibuang dari tajuk yang dipaparkan, diganti label 4K.
+  const FOURK = /(^|[\s(\[|])4k(?=$|[\s)\]|])/i;
+  const is4k = (v) => !!v.k4 || FOURK.test(v.rawTitle || '');
+  const no4k = (t) => String(t || '').replace(/\s*[(\[]4k[)\]]\s*/ig, ' ').trim();
+  const ttl = (v) => no4k(v.speaker && v.topic ? v.topic : v.title);
 
   // 3700 -> "3.7K", 1250000 -> "1.3M" (seperti YouTube)
   function fmtViews(n) {
@@ -134,13 +138,14 @@
     const p = pct(v.id);
     return `<div class="thumb"><img src="${thumb(v.id, big)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg'">` +
       (v.duration && v.live !== 'live' && v.live !== 'upcoming' ? `<span class="dur">${dur(v.duration)}</span>` : '') +
+      (is4k(v) ? '<span class="q4k" title="Boleh ditonton dalam kualiti 4K">4K</span>' : '') +
       (p > 0.02 ? `<span class="bar" style="width:${Math.round(p * 100)}%"></span>` : '') + '</div>';
   }
   const row = (v) => `<a class="row" href="#tonton/${esc(v.id)}">${thumbBox(v)}<div><div class="t">${esc(ttl(v))}</div><div class="m">${esc(meta(v))}${watched(v.id) ? ' · ✓ Ditonton' : ''}</div></div></a>`;
   const tile = (v) => `<a class="tile" href="#tonton/${esc(v.id)}">${thumbBox(v)}<div class="t">${esc(ttl(v))}</div><div class="m">${esc(meta(v))}</div></a>`;
   function hero(v) {
     return `<a class="hero" href="#tonton/${esc(v.id)}"><div class="thumb">` +
-      `<img src="${thumb(v.id, true)}" alt="" onerror="this.onerror=null;this.src='${thumb(v.id, false)}'"><span class="over">${badge(v)}</span></div>` +
+      `<img src="${thumb(v.id, true)}" alt="" onerror="this.onerror=null;this.src='${thumb(v.id, false)}'"><span class="over">${badge(v)}${is4k(v) ? '<span class="badge q4k-b">4K</span>' : ''}</span></div>` +
       `<div class="body"><div class="t">${esc(ttl(v))}</div><div class="m">${esc(meta(v))}</div></div></a>`;
   }
   function seriesCard(s) {
@@ -223,7 +228,7 @@
     }
     let speaker = null, topic = t;
     if ((m = t.match(/^(.{3,60}?)\s?:\s+(.+)$/))) { speaker = m[1].replace(/^SS\s+/i, '').trim(); topic = m[2].trim(); }
-    return { title: t, speaker, topic, date };
+    return { title: no4k(t), speaker, topic: no4k(topic), date, k4: FOURK.test(String(raw || '')) };
   }
   const MIN_FULL = 600; // saat
   const KEEP_SHORT = /nama-nama allah yang indah/i; // siri kuliah pendek yang tetap dikira kuliah penuh
@@ -243,14 +248,14 @@
     for (const x of extra) {
       if (isLiveTitle(x.t) && !liveIds.has(x.id)) {
         const p = parseRaw(x.t);
-        S.liveArc.push({ id: x.id, ch: 'full', live: 'recorded', title: p.title, speaker: p.speaker, topic: p.topic, date: p.date, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: p.date ? p.date + 'T12:00:00+08:00' : null, fromPl: true });
+        S.liveArc.push({ id: x.id, ch: 'full', live: 'recorded', title: p.title, speaker: p.speaker, topic: p.topic, k4: p.k4, date: p.date, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: p.date ? p.date + 'T12:00:00+08:00' : null, fromPl: true });
       }
       if (map.has(x.id) || liveIds.has(x.id) || isLiveTitle(x.t)) continue;
       // klip pendek (bawah 10 minit) ada dalam tab Klip, bukan kuliah penuh
       if (x.d && x.d < MIN_FULL && !KEEP_SHORT.test(x.t)) continue;
       const p = parseRaw(x.t);
       const dt = p.date || x.a || null;
-      map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, date: dt, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: dt ? dt + 'T12:00:00+08:00' : null, fromPl: true });
+      map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, k4: p.k4, date: dt, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: dt ? dt + 'T12:00:00+08:00' : null, fromPl: true });
     }
     const list = [...map.values()].sort((a, b) => (b.date || (b.published || '').slice(0, 10) || '0').localeCompare(a.date || (a.published || '').slice(0, 10) || '0'));
     // satukan nama penceramah yang sama (contoh "SS Prof Dato Dr MAZA" dan "Prof Dato' Dr MAZA")
@@ -452,7 +457,7 @@
     for (const x of extra) {
       if (seen.has(x.id)) continue;
       seen.add(x.id);
-      list.push({ id: x.id, ch: 'short', live: 'none', title: x.t, speaker: x.sp || null, speakerKey: x.k || null, topic: x.tp || x.t, duration: x.d || null, published: x.a ? x.a + 'T12:00:00+08:00' : null, short: !!x.s, fromKlip: true });
+      list.push({ id: x.id, ch: 'short', live: 'none', title: no4k(x.t), k4: FOURK.test(x.t), speaker: x.sp || null, speakerKey: x.k || null, topic: x.tp || x.t, duration: x.d || null, published: x.a ? x.a + 'T12:00:00+08:00' : null, short: !!x.s, fromKlip: true });
     }
     S.klip = list;
     S.klipById = new Map(list.map((v) => [v.id, v]));
@@ -498,7 +503,7 @@
       if (seen.has(x.id) || S.byId.get(x.id)?.live === 'upcoming' || x.id === S.liveId) continue;
       seen.add(x.id);
       const p = parseRaw(x.t);
-      list.push({ id: x.id, ch: 'full', live: 'recorded', title: p.title, speaker: p.speaker, topic: p.topic, date: p.date || x.a, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: (p.date || x.a) ? (p.date || x.a) + 'T12:00:00+08:00' : null, fromPl: true });
+      list.push({ id: x.id, ch: 'full', live: 'recorded', title: p.title, speaker: p.speaker, topic: p.topic, k4: p.k4, date: p.date || x.a, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: (p.date || x.a) ? (p.date || x.a) + 'T12:00:00+08:00' : null, fromPl: true });
     }
     for (const v of list) if (v.speaker && !v.speakerKey) v.speakerKey = normSp(v.speaker);
     S.liveAll = list;
@@ -566,7 +571,7 @@
     return `<div class="stack">
       <div class="player-wrap">${v.embed === false ? noEmbed(id) : '<div id="yt"></div>'}</div>
       <div class="sec">
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${badge(v)}${v.series && s ? `<span class="badge soft">${esc(s.name)}${v.ep != null ? ' · Siri ' + v.ep : ''}</span>` : ''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${badge(v)}${is4k(v) ? '<span class="badge q4k-b" title="Pilih 2160p dalam tetapan kualiti pemain">4K</span>' : ''}${v.series && s ? `<span class="badge soft">${esc(s.name)}${v.ep != null ? ' · Siri ' + v.ep : ''}</span>` : ''}</div>
         <h1 class="watch-title">${esc(ttl(v))}</h1>
         <p class="muted" style="margin:0">${esc(meta(v))}${v.date && v.live !== 'upcoming' ? ' · Kuliah ' + esc(fmtDate(v.date)) : ''}</p>
       </div>

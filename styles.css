@@ -69,6 +69,9 @@ h1, h2, h3 { margin: 0; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--red); }
 .thumb .dur { position: absolute; right: 6px; bottom: 8px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0,0,0,.82); padding: 2px 5px; border-radius: 4px; }
+.thumb .q4k { position: absolute; left: 6px; top: 6px; font-size: 10px; font-weight: 800; letter-spacing: .5px; line-height: 1; color: #fff; background: var(--red); padding: 3px 5px; border-radius: 4px; }
+.badge.q4k-b { background: var(--ink); color: #fff; letter-spacing: .5px; }
+.hero .over .badge + .badge { margin-left: 6px; }
 .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .8px; padding: 4px 8px; border-radius: 6px; background: var(--red); color: #fff; }
 .badge.dark { background: var(--ink); }
 .badge.soft { background: #E8E6E2; color: var(--ink); letter-spacing: 0; font-weight: 700; }
