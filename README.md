@@ -16,7 +16,7 @@ Video baru masuk ke dalam app dengan sendiri, tanpa perlu dikemas kini secara ma
 | **Penuh** | Dua sub-tab. **Semua Kuliah**: video terbaru (RSS) + semua video dalam playlist channel, tanpa siaran live (ada dalam tab Live) dan tanpa klip pendek bawah 10 minit (ada dalam tab Klip), kecuali siri Nama-Nama Allah Yang Indah, dengan carian, penapis penceramah dan Disimpan. **Playlist**: semua playlist channel; buka playlist untuk main berturut-turut dalam app |
 | **Klip** | Semua video dan Shorts dari channel Short Video (2,600+, dibaca sejam sekali), dengan carian dan penapis penceramah |
 | **Donate** | Butang jumlah tetap toyyibPay (RM5–RM1000, bil bersamadakwahsunnah{jumlah}) + Jumlah lain, kod QR sumbangan Pertubuhan PROmediaTAJDID (boleh disimpan ke telefon) dan butang sumbangan ke toyyibpay.com/bersamadakwahsunnah |
-| **Live** | Carian siaran live (termasuk rakaman live lama dalam playlist), siaran yang sedang berlangsung, jadual live akan datang (dengan butang tambah ke Kalendar Google) dan rakaman live terkini |
+| **Live** | Siaran yang sedang berlangsung, jadual live akan datang (dengan butang tambah ke Kalendar Google) dan SEMUA rakaman live channel @PROmediaTAJDIDofficial (5,400+), dengan carian, penapis penceramah dan Tunjuk lagi |
 | **Tonton** | Player YouTube rasmi, butang Simpan, kongsi ke WhatsApp dan Buka di YouTube, serta senarai kuliah lain dalam siri yang sama |
 
 App menyusun video secara automatik berdasarkan **format tajuk** yang sudah digunakan:
@@ -106,7 +106,7 @@ data/videos.json                 senarai video (dijana automatik — jangan edit
 data/playlists.json, playlist/   senarai playlist & isinya (dijana automatik, disemak sejam sekali)
 data/penuh.json                  semua video unik dari playlist (untuk tab Penuh)
 scripts/update-playlists.mjs     penarik playlist channel (tanpa kunci API)
-scripts/update-klip.mjs          penarik semua video & Shorts channel short -> data/klip.json (tanpa kunci API, sejam sekali)
+scripts/update-klip.mjs          penarik semua video & Shorts channel short -> data/klip.json, dan semua rakaman live channel utama -> data/live.json (tanpa kunci API, sejam sekali)
 scripts/update-feed.mjs          penarik data YouTube
 config/channels.json             ID channel & nama penceramah
 .github/workflows/update.yml     jadual auto-kemas kini & terbit

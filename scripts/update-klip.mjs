@@ -1,4 +1,5 @@
-// Tarik SEMUA video dan Shorts dari channel PROmediaTAJDID Short Video, simpan ke data/klip.json.
+// Tarik SEMUA video dan Shorts dari channel PROmediaTAJDID Short Video, simpan ke data/klip.json,
+// dan SEMUA rakaman live (tab Live) channel utama ke data/live.json.
 // RSS YouTube hanya beri 15 video terbaru, jadi tab Klip perlukan senarai penuh ini untuk carian.
 // Tidak perlu kunci API (baca halaman awam YouTube).
 //
@@ -14,9 +15,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'data', 'klip.json');
+const OUT_LIVE = path.join(ROOT, 'data', 'live.json');
 const CONFIG = JSON.parse(await fs.readFile(path.join(ROOT, 'config', 'channels.json'), 'utf8'));
 const FORCE = process.argv.includes('--force');
-const MAX_PAGES = 80;
+const MAX_PAGES = 400;
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 
 let clientVersion = '2.20261203.03.00';
@@ -174,7 +176,31 @@ async function main() {
   console.log(`Disimpan: ${list.length} klip (${vids.length} video, ${shorts.length} shorts).`);
 }
 
+// Semua rakaman live dari tab /streams channel utama (RSS hanya beri 15 video terbaru).
+async function mainLive() {
+  let old = null;
+  try { old = JSON.parse(await fs.readFile(OUT_LIVE, 'utf8')); } catch { /* baru */ }
+  if (old && !FORCE && new Date().getUTCMinutes() >= 10) return;
+  const now = Date.now();
+  const list = [];
+  const seen = new Set();
+  // rakaman live hanya dari channel utama (@PROmediaTAJDIDofficial)
+  for (const ch of CONFIG.channels.filter((c) => c.key === 'full')) {
+    await sleep(400);
+    const items = (await retry(() => allItems(`https://www.youtube.com/channel/${ch.id}/streams`)))
+      .filter((x) => x.kind === 'video' && x.l.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO').map((x) => videoItem(x.l, now)).filter(Boolean);
+    // tanpa tempoh = sedang live / akan datang (sudah ada dari RSS)
+    for (const v of items) if (v.d && !seen.has(v.id)) { seen.add(v.id); list.push({ ...v, c: ch.key }); }
+    console.log(`Live ${ch.key}: ${items.length}`);
+  }
+  if (!list.length) throw new Error('tiada rakaman live dijumpai');
+  const sig = (l) => JSON.stringify((l || []).map((v) => [v.id, v.t, v.d]));
+  if (old && sig(old.live) === sig(list)) { console.log(`Tiada perubahan live (${list.length}).`); return; }
+  await fs.writeFile(OUT_LIVE, JSON.stringify({ updated: new Date().toISOString(), live: list }).replace(/},{"id"/g, '},\n{"id"') + '\n');
+  console.log(`Disimpan: ${list.length} rakaman live.`);
+}
+
 main().catch((err) => {
   // Jangan gagalkan workflow: data lama kekal digunakan.
   console.error(`Amaran klip: ${err.message}`);
-});
+}).then(() => mainLive()).catch((err) => console.error(`Amaran live: ${err.message}`));
