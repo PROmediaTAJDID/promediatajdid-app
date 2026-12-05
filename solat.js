@@ -94,10 +94,10 @@ window.Solat = (() => {
       return `<li class="${on ? 'on' : ''}"${on ? ' aria-current="true"' : ''}><span>${label}</span><b>${hm(today[k])}</b></li>`;
     }).join('');
     return `<div class="solat-top">
-        <div class="solat-greet">Assalamualaikum · ${greet()}</div>
+        <div class="solat-greet">${greet()} · ${esc(hijri(today.h))}</div>
         <a class="solat-zone-btn" href="#zon">Tukar zon</a>
       </div>
-      <a class="solat-loc" href="#zon">${pin}<span><b>${esc(z.name)}</b><small>${esc(z.code)} · ${esc(hijri(today.h))}</small></span></a>
+      <a class="solat-loc" href="#zon">${pin}<span><b>${esc(z.name)}</b><small>${esc(z.code)}</small></span></a>
       ${nx ? `<div class="solat-next">
         <div><span class="dot" aria-hidden="true"></span><span class="lbl">${nx.label}${nx.day === 'tomorrow' ? ' esok' : ''}</span><span class="tm">${hm(nx.at)}</span></div>
         <div class="cd" role="timer" aria-label="Masa berbaki">${clock}<span id="solat-cd" data-at="${nx.at}">${countdown(nx.at)}</span></div>

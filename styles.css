@@ -43,11 +43,12 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 /* Menu bawah */
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
   background: var(--card); border-top: 1px solid var(--line);
   padding: 4px 4px calc(6px + var(--safe-b));
 }
-.tabs a { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.tabs a { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tabs svg { width: 21px; height: 21px; }
 .tabs a[aria-current="page"] { color: var(--red-text); font-weight: 800; }
 
 /* Susun atur */
@@ -152,33 +153,34 @@ h1, h2, h3 { margin: 0; }
 .live-pill .dot { width: 8px; height: 8px; border-radius: 4px; background: #fff; animation: pulse 1.4s ease-in-out infinite; }
 .live-wrap { margin-bottom: 4px; }
 
-/* Waktu solat */
-.solat { background: var(--ink); color: #fff; border-radius: 18px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 12px; position: relative; overflow: hidden; }
-.solat::after { content: ""; position: absolute; right: -40px; top: -40px; width: 150px; height: 150px; border-radius: 50%; border: 22px solid rgba(215, 38, 30, .22); pointer-events: none; }
+/* Waktu solat (padat) */
+.solat { background: var(--ink); color: #fff; border-radius: 16px; padding: 10px 12px 9px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
+.solat::after { content: ""; position: absolute; right: -36px; top: -36px; width: 120px; height: 120px; border-radius: 50%; border: 18px solid rgba(215, 38, 30, .22); pointer-events: none; }
 .solat > * { position: relative; z-index: 1; }
-.solat-load { margin: 0; color: #C8C8C8; font-size: 13px; padding: 6px 2px; }
+.solat-load { margin: 0; color: #C8C8C8; font-size: 12.5px; padding: 4px 2px; }
 .solat-load a { color: #fff; text-decoration: underline; }
-.solat-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.solat-greet { font-size: 12px; color: #BDBDBD; font-weight: 600; }
-.solat-zone-btn { font-size: 12px; font-weight: 800; padding: 7px 12px; border-radius: 16px; background: rgba(255,255,255,.12); color: #fff; white-space: nowrap; }
-.solat-loc { display: flex; gap: 8px; align-items: flex-start; }
-.solat-loc svg { width: 18px; height: 18px; margin-top: 2px; color: var(--red-soft); }
-.solat-loc b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14.5px; font-weight: 800; line-height: 1.3; }
-.solat-loc small { display: block; font-size: 12px; color: #BDBDBD; margin-top: 2px; font-weight: 600; }
-.solat-next { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.solat-next > div:first-child { display: flex; align-items: center; gap: 10px; }
-.solat-next .dot { width: 9px; height: 9px; border-radius: 5px; background: var(--red-soft); animation: pulse 1.6s ease-in-out infinite; }
-.solat-next .lbl { font-size: 13px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; }
-.solat-next .tm { font-size: 30px; font-weight: 900; line-height: 1; letter-spacing: -.5px; }
-.solat-next .cd { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 18px; background: rgba(255,255,255,.12); font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.solat-next .cd svg { width: 16px; height: 16px; }
-.solat-five { list-style: none; margin: 0; padding: 5px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; background: rgba(255,255,255,.08); border-radius: 14px; }
-.solat-five li { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px; border-radius: 10px; }
-.solat-five span { font-size: 11.5px; color: #C8C8C8; font-weight: 600; }
-.solat-five b { font-size: 15.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.solat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.solat-greet { font-size: 11px; color: #BDBDBD; font-weight: 600; }
+.solat-zone-btn { font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 14px; background: rgba(255,255,255,.12); color: #fff; white-space: nowrap; }
+.solat-loc { display: flex; gap: 6px; align-items: center; }
+.solat-loc svg { width: 15px; height: 15px; color: var(--red-soft); }
+.solat-loc span { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.solat-loc b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 800; line-height: 1.3; min-width: 0; }
+.solat-loc small { flex-shrink: 0; font-size: 11px; color: #BDBDBD; font-weight: 600; white-space: nowrap; }
+.solat-next { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.solat-next > div:first-child { display: flex; align-items: center; gap: 8px; }
+.solat-next .dot { width: 7px; height: 7px; border-radius: 4px; background: var(--red-soft); animation: pulse 1.6s ease-in-out infinite; }
+.solat-next .lbl { font-size: 11.5px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; }
+.solat-next .tm { font-size: 22px; font-weight: 900; line-height: 1; letter-spacing: -.3px; }
+.solat-next .cd { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 14px; background: rgba(255,255,255,.12); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.solat-next .cd svg { width: 14px; height: 14px; }
+.solat-five { list-style: none; margin: 0; padding: 3px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; background: rgba(255,255,255,.08); border-radius: 12px; }
+.solat-five li { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border-radius: 9px; }
+.solat-five span { font-size: 10.5px; color: #C8C8C8; font-weight: 600; }
+.solat-five b { font-size: 13.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .solat-five li.on { background: #fff; color: var(--red-text); }
 .solat-five li.on span { color: var(--red-text); }
-.solat-extra { margin: 0; text-align: center; font-size: 12.5px; color: #C8C8C8; }
+.solat-extra { margin: 0; text-align: center; font-size: 11px; color: #C8C8C8; }
 .solat-extra b { color: #fff; }
 
 /* Pilih zon */
@@ -188,3 +190,19 @@ h1, h2, h3 { margin: 0; }
 .zone span { font-size: 13px; color: var(--ink-2); line-height: 1.35; }
 .zone.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
 .btn svg { width: 18px; height: 18px; }
+
+/* Playlist */
+button.row { width: 100%; border: 0; background: transparent; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.pl-count { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: #fff; background: rgba(0,0,0,.82); padding: 2px 6px; border-radius: 4px; }
+.pl-count svg { width: 13px; height: 13px; }
+.pl-item { border-radius: 12px; padding: 4px !important; margin: -4px; width: calc(100% + 8px) !important; }
+.pl-item[aria-current="true"] { background: #FBE3E1; }
+.pl-n { display: inline-block; min-width: 20px; color: var(--muted); font-weight: 800; margin-right: 4px; }
+.more-btn { width: 100%; margin-top: 12px; }
+
+/* Derma */
+.donate { background: var(--card); border-radius: 18px; padding: 24px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.donate p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.55; max-width: 460px; }
+.donate-ico { width: 64px; height: 64px; border-radius: 32px; background: #FBE3E1; color: var(--red); display: grid; place-items: center; }
+.donate-ico svg { width: 32px; height: 32px; fill: var(--red); stroke: var(--red); }
+.donate-btn { min-height: 52px; padding: 0 32px; font-size: 16px; border-radius: 26px; }

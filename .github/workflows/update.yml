@@ -39,10 +39,13 @@ jobs:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: node scripts/update-feed.mjs ${{ inputs.backfill && '--backfill' || '' }}
 
+      - name: Tarik playlist channel
+        run: node scripts/update-playlists.mjs
+
       - name: Simpan senarai video jika berubah
         id: commit
         run: |
-          if git diff --quiet -- data/; then
+          if [ -z "$(git status --porcelain -- data/)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             git config user.name "github-actions[bot]"

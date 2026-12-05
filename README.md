@@ -13,8 +13,10 @@ Video baru masuk ke dalam app dengan sendiri, tanpa perlu dikemas kini secara ma
 |---|---|
 | **Utama** | Kad waktu solat (zon JAKIM, kiraan masa ke waktu seterusnya, Imsak/Syuruk/Dhuha, tukar zon atau guna lokasi), banner live, Sambung tonton, kuliah terbaru, klip pendek dan siri kuliah |
 | **Live** (tambahan) | Bila channel sedang live, siaran terus dimainkan dalam tab Live dan butang merah **LIVE** muncul di bar atas |
-| **Pustaka** | Carian, penapis ikut penceramah, video Disimpan, serta paparan ikut siri dengan progress (contoh: 3/40 ditonton) |
-| **Klip** | Semua video dari channel Short Video, boleh ditapis ikut penceramah |
+| **Penuh** | Semua kuliah penuh: video terbaru (RSS) + semua video dalam playlist channel (~5,400), carian, penapis penceramah dan Disimpan |
+| **Playlist** | Semua playlist channel PROmediaTAJDID. Buka playlist untuk main berturut-turut dalam app |
+| **Klip** | Semua video dari channel Short Video (senarai sama gaya dengan Penuh), boleh ditapis ikut penceramah |
+| **Donate** | Butang sumbangan ke toyyibpay.com/bersamadakwahsunnah |
 | **Live** | Siaran yang sedang berlangsung, jadual live akan datang (dengan butang tambah ke Kalendar Google) dan rakaman live terkini |
 | **Tonton** | Player YouTube rasmi, butang Simpan, kongsi ke WhatsApp dan Buka di YouTube, serta senarai kuliah lain dalam siri yang sama |
 
@@ -102,6 +104,9 @@ solat.js                         waktu solat (data: api.waktusolat.app, takwim J
 manifest.webmanifest, sw.js      boleh dipasang di telefon & buka laju
 icons/                           ikon app (gantikan dengan logo)
 data/videos.json                 senarai video (dijana automatik — jangan edit)
+data/playlists.json, playlist/   senarai playlist & isinya (dijana automatik, disemak sejam sekali)
+data/penuh.json                  semua video unik dari playlist (untuk tab Penuh)
+scripts/update-playlists.mjs     penarik playlist channel (tanpa kunci API)
 scripts/update-feed.mjs          penarik data YouTube
 config/channels.json             ID channel & nama penceramah
 .github/workflows/update.yml     jadual auto-kemas kini & terbit

@@ -2,7 +2,7 @@
 {
   const TZ = 'Asia/Kuala_Lumpur';
   const view = document.getElementById('view');
-  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', mode: 'siri' }, klipFilter: 'semua' };
+  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', shown: 60 }, klipFilter: 'semua', penuh: null, pls: null, plQ: '', pl: new Map() };
   let player = null;
   let tick = null;
 
@@ -39,6 +39,7 @@
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
   }
   const fmtDate = (ymd) => new Intl.DateTimeFormat('ms-MY', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(ymd + 'T00:00:00Z'));
+  const fmtDateY = (ymd) => new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(ymd + 'T00:00:00Z'));
   const fmtDay = (iso) => new Intl.DateTimeFormat('ms-MY', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(iso));
   const fmtTime = (iso) => new Intl.DateTimeFormat('ms-MY', { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
   const todayMY = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
@@ -48,6 +49,7 @@
   function meta(v) {
     const bits = [];
     if (v.speaker) bits.push(v.speaker);
+    if (v.fromPl) { if (v.date) bits.push(fmtDateY(v.date)); return bits.join(' · '); }
     if (v.id === S.liveId) bits.push('Sedang berlangsung');
     else if (v.live === 'upcoming') bits.push(v.scheduled ? `${fmtDay(v.scheduled)}, ${fmtTime(v.scheduled)}` : v.date ? fmtDate(v.date) : 'Akan datang');
     else bits.push(rel(v.startedAt || v.published));
@@ -104,7 +106,7 @@
   // ---------- kepingan HTML ----------
   function thumbBox(v, big) {
     const p = pct(v.id);
-    return `<div class="thumb"><img src="${thumb(v.id, big)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${thumb(v.id, false)}'">` +
+    return `<div class="thumb"><img src="${thumb(v.id, big)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg'">` +
       (v.duration && v.live !== 'live' && v.live !== 'upcoming' ? `<span class="dur">${dur(v.duration)}</span>` : '') +
       (p > 0.02 ? `<span class="bar" style="width:${Math.round(p * 100)}%"></span>` : '') + '</div>';
   }
@@ -165,9 +167,9 @@
       ${hero(heroV)}
       ${live.length > 1 ? `<section class="sec"><div class="list">${live.slice(1).map(row).join('')}</div></section>` : ''}
       ${cont.length ? `<section class="sec"><h2 class="h-sec">Sambung tonton</h2><div class="strip">${cont.map(tile).join('')}</div></section>` : ''}
-      <section class="sec"><div class="sec-head"><h2 class="h-sec">Kuliah terbaru</h2><a class="more" href="#pustaka">Lihat semua</a></div><div class="list">${latest.map(row).join('')}</div></section>
+      <section class="sec"><div class="sec-head"><h2 class="h-sec">Kuliah terbaru</h2><a class="more" href="#penuh">Lihat semua</a></div><div class="list">${latest.map(row).join('')}</div></section>
       ${cl.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Klip pendek</h2><a class="more" href="#klip">Lihat semua</a></div><div class="strip">${cl.map(tile).join('')}</div></section>` : ''}
-      ${ser.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Siri kuliah</h2><a class="more" href="#pustaka">Semua siri</a></div><div class="grid2">${ser.map(seriesCard).join('')}</div></section>` : ''}
+      ${ser.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Siri kuliah</h2><a class="more" href="#playlist">Semua playlist</a></div><div class="grid2">${ser.map(seriesCard).join('')}</div></section>` : ''}
       ${updatedLine()}
     </div>`;
   }
@@ -178,20 +180,56 @@
     return [...c.values()].sort((a, b) => b.n - a.n);
   }
 
-  function pagePustaka() {
-    const sp = speakers(S.videos.filter((v) => v.ch === 'full'));
+  // ---------- Penuh: semua kuliah penuh (RSS terkini + semua video dalam playlist channel) ----------
+  const normSp = (x) => String(x || '').toLowerCase().replace(/[.'’`,]/g, '').replace(/^ss\s+/, '').replace(/\s+/g, ' ').trim();
+  function parseRaw(raw) {
+    let t = String(raw || '').replace(/\s+HD\s*1080p\s*$/i, '').replace(/^[\u{1F534}⭕\s]+/u, '').trim();
+    let m;
+    while ((m = t.match(/^\(([^)]{1,20})\)\s*/))) t = t.slice(m[0].length);
+    let date = null;
+    if ((m = t.match(/^(\d{1,2})-(\d{1,2})-(\d{4})(?!\d)\s*/))) {
+      const d = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      const y = Number(m[3]), mo = Number(m[2]), da = Number(m[1]);
+      // abaikan tarikh salah taip (contoh 04-11-2108)
+      if (y >= 2005 && mo >= 1 && mo <= 12 && da >= 1 && da <= 31 && d <= todayMY()) date = d;
+      t = t.slice(m[0].length);
+    }
+    let speaker = null, topic = t;
+    if ((m = t.match(/^(.{3,60}?)\s?:\s+(.+)$/))) { speaker = m[1].replace(/^SS\s+/i, '').trim(); topic = m[2].trim(); }
+    return { title: t, speaker, topic, date };
+  }
+  async function loadPenuh() {
+    if (S.penuh) return S.penuh;
+    let extra = [];
+    try { const r = await fetch('data/penuh.json', { cache: 'no-cache' }); if (r.ok) extra = await r.json(); } catch { /* guna RSS sahaja */ }
+    const map = new Map();
+    for (const v of S.videos) if (v.ch === 'full' && v.live !== 'upcoming') map.set(v.id, v);
+    for (const x of extra) {
+      if (map.has(x.id)) continue;
+      const p = parseRaw(x.t);
+      map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, date: p.date, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: p.date ? p.date + 'T12:00:00+08:00' : null, fromPl: true });
+    }
+    const list = [...map.values()].sort((a, b) => (b.date || (b.published || '').slice(0, 10) || '0').localeCompare(a.date || (a.published || '').slice(0, 10) || '0'));
+    // satukan nama penceramah yang sama (contoh "SS Prof Dato Dr MAZA" dan "Prof Dato' Dr MAZA")
+    for (const v of list) if (v.speaker && !v.speakerKey) v.speakerKey = normSp(v.speaker);
+    S.penuh = list;
+    S.penuhById = new Map(list.map((v) => [v.id, v]));
+    return list;
+  }
+
+  function pagePenuh() {
+    if (!S.penuh) {
+      loadPenuh().then(() => { if (current() === 'penuh') render(); });
+      return '<div class="stack"><h1 class="h-page">Kuliah penuh</h1><p class="loading">Memuatkan semua kuliah…</p></div>';
+    }
+    const sp = speakers(S.penuh).slice(0, 15);
     const f = S.lib.filter;
     const chip = (key, label) => `<button type="button" class="chip" data-act="lib-filter" data-key="${esc(key)}" aria-pressed="${f === key}">${esc(label)}</button>`;
     return `<div class="stack">
-      <h1 class="h-page">Pustaka</h1>
+      <h1 class="h-page">Kuliah penuh</h1>
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-        <span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Cari kuliah</span>
-        <input id="lib-q" type="search" placeholder="Cari tajuk, kitab atau penceramah" value="${esc(S.lib.q)}" autocomplete="off"></label>
-      <div class="chips" role="group" aria-label="Penapis">${chip('semua', 'Semua')}${chip('disimpan', 'Disimpan')}${sp.map((s) => chip(s.key, s.name)).join('')}</div>
-      <div class="chips" role="group" aria-label="Paparan">
-        <button type="button" class="chip" data-act="lib-mode" data-key="siri" aria-pressed="${S.lib.mode === 'siri'}">Ikut siri</button>
-        <button type="button" class="chip" data-act="lib-mode" data-key="video" aria-pressed="${S.lib.mode === 'video'}">Semua video</button>
-      </div>
+        <input id="lib-q" type="search" placeholder="Cari tajuk, kitab atau penceramah" value="${esc(S.lib.q)}" autocomplete="off" aria-label="Cari kuliah"></label>
+      <div class="chips" role="group" aria-label="Penapis">${chip('semua', 'Semua')}${chip('disimpan', 'Disimpan')}${sp.map((x) => chip(x.key, x.name)).join('')}</div>
       <div id="lib-results">${libResults()}</div>
     </div>`;
   }
@@ -200,16 +238,123 @@
     const q = S.lib.q.trim().toLowerCase();
     const f = S.lib.filter;
     const sv = saved();
-    const match = (v) => (!q || `${v.title} ${v.speaker || ''} ${v.series || ''}`.toLowerCase().includes(q)) &&
-      (f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : v.speakerKey === f));
-    if (S.lib.mode === 'siri' && !q && f !== 'disimpan') {
-      const list = S.series.filter((s) => f === 'semua' || s.speakerKey === f);
-      if (!list.length) return '<p class="empty">Tiada siri untuk penapis ini. Cuba "Semua video".</p>';
-      return `<p class="muted">${list.length} siri</p><div class="grid2" style="margin-top:10px">${list.map(seriesCard).join('')}</div>`;
-    }
-    const vids = S.videos.filter((v) => v.live !== 'upcoming' && match(v)).slice(0, 200);
+    const all = S.penuh || [];
+    const vids = all.filter((v) => (!q || `${v.title} ${v.speaker || ''} ${v.series || ''}`.toLowerCase().includes(q)) &&
+      (f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : v.speakerKey === f)));
     if (!vids.length) return `<p class="empty">${f === 'disimpan' ? 'Belum ada video disimpan. Tekan "Simpan" semasa menonton.' : 'Tiada kuliah sepadan.'}</p>`;
-    return `<p class="muted">${vids.length} video</p><div class="list" style="margin-top:10px">${vids.map(row).join('')}</div>`;
+    const shown = vids.slice(0, S.lib.shown);
+    return `<p class="muted">${vids.length.toLocaleString('ms-MY')} kuliah</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
+      (vids.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="lib-more">Tunjuk lagi (${(vids.length - shown.length).toLocaleString('ms-MY')} lagi)</button>` : '');
+  }
+
+  // ---------- Playlist ----------
+  async function loadPlaylists() {
+    if (S.pls) return S.pls;
+    const r = await fetch('data/playlists.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    S.pls = (await r.json()).playlists || [];
+    return S.pls;
+  }
+  async function loadPlaylist(id) {
+    if (S.pl.has(id)) return S.pl.get(id);
+    let j = { id, videos: [] };
+    try { const r = await fetch(`data/playlist/${encodeURIComponent(id)}.json`, { cache: 'no-cache' }); if (r.ok) j = await r.json(); } catch { /* main terus dari YouTube */ }
+    S.pl.set(id, j);
+    return j;
+  }
+  const plThumb = (p) => p.first ? thumb(p.first) : (p.thumb || '');
+  function plRow(p) {
+    return `<a class="row pl-row" href="#playlist/${esc(p.id)}"><div class="thumb">${plThumb(p) ? `<img src="${esc(plThumb(p))}" alt="" loading="lazy">` : ''}` +
+      `<span class="pl-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7M17 14l5 3-5 3z"/></svg>${p.count || ''}</span></div>` +
+      `<div><div class="t">${esc(p.title)}</div><div class="m">${p.count ? `${p.count} video` : 'Playlist'}</div></div></a>`;
+  }
+  function pagePlaylists() {
+    if (!S.pls) {
+      loadPlaylists().then(() => { if (current() === 'playlist') render(); })
+        .catch(() => { if (current() === 'playlist') view.innerHTML = '<p class="empty">Senarai playlist tidak dapat dimuatkan. Semak sambungan internet.</p>'; });
+      return '<div class="stack"><h1 class="h-page">Playlist</h1><p class="loading">Memuatkan playlist…</p></div>';
+    }
+    return `<div class="stack">
+      <h1 class="h-page">Playlist</h1>
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="pl-q" type="search" placeholder="Cari playlist, kitab atau penceramah" value="${esc(S.plQ)}" autocomplete="off" aria-label="Cari playlist"></label>
+      <div id="pl-results">${plResults()}</div>
+    </div>`;
+  }
+  function plResults() {
+    const q = S.plQ.trim().toLowerCase();
+    const list = (S.pls || []).filter((p) => !q || p.title.toLowerCase().includes(q));
+    if (!list.length) return '<p class="empty">Tiada playlist sepadan.</p>';
+    return `<p class="muted">${list.length} playlist</p><div class="list" style="margin-top:10px">${list.map(plRow).join('')}</div>`;
+  }
+  function pagePlaylist(id) {
+    const meta0 = (S.pls || []).find((p) => p.id === id);
+    const pl = S.pl.get(id);
+    if (!pl) {
+      Promise.all([loadPlaylist(id), S.pls ? null : loadPlaylists().catch(() => null)]).then(() => { if (current() === 'playlist/' + id) render(); });
+      return '<p class="loading">Memuatkan playlist…</p>';
+    }
+    const name = meta0?.title || pl.title || 'Playlist';
+    const vids = pl.videos || [];
+    return `<div class="stack">
+      <div class="player-wrap"><div id="yt"></div></div>
+      <div class="sec">
+        <a class="back" href="#playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Playlist</a>
+        <h1 class="watch-title">${esc(name)}</h1>
+        <p class="muted" style="margin:0">${vids.length || meta0?.count || ''} video · main berturut-turut</p>
+      </div>
+      <div class="actions">
+        <a class="act" href="https://wa.me/?text=${encodeURIComponent(name + '\n' + appUrl('#playlist/' + id))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z"/></svg>WhatsApp</a>
+        <a class="act" href="https://www.youtube.com/playlist?list=${esc(id)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Buka YouTube</a>
+        <span></span>
+      </div>
+      ${vids.length ? `<section class="sec"><h2 class="h-sec">Kandungan playlist</h2><div class="list" id="pl-items">${vids.map((v, i) => {
+        const p = parseRaw(v.title);
+        return `<button type="button" class="row pl-item" data-act="pl-play" data-i="${i}" data-id="${esc(v.id)}">${thumbBox({ id: v.id, duration: v.duration })}` +
+          `<div><div class="t"><span class="pl-n">${i + 1}</span>${esc(p.speaker ? p.topic : p.title)}</div><div class="m">${esc([p.speaker, p.date ? fmtDate(p.date) : ''].filter(Boolean).join(' · '))}</div></div></button>`;
+      }).join('')}</div></section>` : ''}
+    </div>`;
+  }
+  async function mountPlaylist(id) {
+    const YT = await loadYT();
+    if (!document.getElementById('yt') || current() !== 'playlist/' + id) return;
+    let curId = null;
+    const mark = () => {
+      try {
+        const i = player.getPlaylistIndex();
+        curId = player.getVideoData()?.video_id || curId;
+        document.querySelectorAll('#pl-items .pl-item').forEach((b) => {
+          if (Number(b.dataset.i) === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+        });
+      } catch { /* belum sedia */ }
+    };
+    player = new YT.Player('yt', {
+      playerVars: { listType: 'playlist', list: id, playsinline: 1, rel: 0, origin: location.origin },
+      events: {
+        onReady: mark,
+        onStateChange: (e) => {
+          mark();
+          clearInterval(tick);
+          if (e.data === YT.PlayerState.PLAYING && curId) { const vid = curId; tick = setInterval(() => saveProgress(vid), 5000); }
+          if ((e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) && curId) saveProgress(curId);
+        }
+      }
+    });
+  }
+
+  // ---------- Derma ----------
+  const DONATE_URL = 'https://toyyibpay.com/bersamadakwahsunnah';
+  function pageDonate() {
+    return `<div class="stack">
+      <section class="donate">
+        <div class="donate-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></div>
+        <h1 class="h-page">Bersama Dakwah Sunnah</h1>
+        <p>Sumbangan anda membantu PROmediaTAJDID terus menyiarkan kuliah secara langsung dan merakam ilmu untuk dikongsi bersama umat.</p>
+        <a class="btn donate-btn" href="${DONATE_URL}" target="_blank" rel="noopener">Sumbang sekarang</a>
+        <p class="muted" style="margin:0">Anda akan dibawa ke halaman sumbangan rasmi di toyyibPay untuk melengkapkan pembayaran.</p>
+      </section>
+      <p class="foot">${esc(DONATE_URL.replace('https://', ''))}</p>
+    </div>`;
   }
 
   function pageSiri(key) {
@@ -217,7 +362,7 @@
     if (!s) return '<p class="empty">Siri tidak dijumpai.</p>';
     const next = [...s.items].reverse().find((v) => !watched(v.id)) || s.items[0];
     return `<div class="stack">
-      <a class="back" href="#pustaka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Pustaka</a>
+      <a class="back" href="#utama"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Utama</a>
       ${seriesCard(s).replace('<a class="series"', '<div class="series"').replace(/<\/a>$/, '</div>').replace(/ href="[^"]*"/, '')}
       <a class="btn" href="#tonton/${esc(next.id)}">${watched(next.id) ? 'Tonton semula' : 'Tonton seterusnya'}: ${next.ep != null ? 'Siri ' + next.ep : esc(next.date ? fmtDate(next.date) : '')}</a>
       <section class="sec"><h2 class="h-sec">Semua kuliah dalam siri</h2><div class="list">${s.items.map(row).join('')}</div></section>
@@ -233,7 +378,7 @@
     return `<div class="stack">
       <h1 class="h-page">Klip pendek</h1>
       <div class="chips" role="group" aria-label="Penapis klip">${chip('semua', 'Semua')}${sp.map((s) => chip(s.key, s.name)).join('')}${list.some((v) => !v.speakerKey) ? chip('lain', 'Lain-lain') : ''}</div>
-      ${shown.length ? `<div class="grid2">${shown.map(tile).join('')}</div>` : '<p class="empty">Tiada klip.</p>'}
+      ${shown.length ? `<div class="list">${shown.map(row).join('')}</div>` : '<p class="empty">Tiada klip.</p>'}
       ${updatedLine()}
     </div>`;
   }
@@ -263,13 +408,13 @@
   }
 
   function pageTonton(id) {
-    const v = S.byId.get(id) || { id, title: 'Video YouTube', ch: 'full', live: 'none' };
+    const v = S.byId.get(id) || S.penuhById?.get(id) || { id, title: 'Video YouTube', ch: 'full', live: 'none' };
     const isSaved = saved().has(id);
     let more = [];
     let moreTitle = '';
     const s = v.seriesKey && S.series.find((x) => x.key === v.seriesKey);
     if (s) { more = s.items.filter((x) => x.id !== id); moreTitle = 'Dalam siri ini'; }
-    if (!more.length && v.speakerKey) { more = S.videos.filter((x) => x.speakerKey === v.speakerKey && x.id !== id && x.live !== 'upcoming').slice(0, 8); moreTitle = `Lagi dari ${v.speaker}`; }
+    if (!more.length && v.speakerKey) { more = (S.penuh || S.videos).filter((x) => x.speakerKey === v.speakerKey && x.id !== id && x.live !== 'upcoming').slice(0, 8); moreTitle = `Lagi dari ${v.speaker}`; }
     if (!more.length) { more = S.videos.filter((x) => x.ch === v.ch && x.id !== id && x.live !== 'upcoming').slice(0, 8); moreTitle = 'Video lain'; }
     return `<div class="stack">
       <div class="player-wrap">${v.embed === false ? noEmbed(id) : '<div id="yt"></div>'}</div>
@@ -350,13 +495,17 @@
   function render() {
     const r = current();
     stopPlayer();
-    const tab = r.startsWith('siri/') ? 'pustaka' : r === 'zon' ? 'utama' : r === 'tonton-live' ? 'live' : r.split('/')[0];
+    const tab = r.startsWith('siri/') || r === 'zon' ? 'utama' : r === 'pustaka' ? 'penuh' : r.split('/')[0];
     document.querySelectorAll('.tabs a').forEach((a) => {
       if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     if (!S.data) return;
     let html;
-    if (r === 'pustaka') html = pagePustaka();
+    if (r === 'pustaka') { location.replace('#penuh'); return; }
+    if (r === 'penuh') html = pagePenuh();
+    else if (r === 'playlist') html = pagePlaylists();
+    else if (r.startsWith('playlist/')) html = pagePlaylist(r.slice(9));
+    else if (r === 'donate') html = pageDonate();
     else if (r === 'klip') html = pageKlip();
     else if (r === 'live') html = pageLive();
     else if (r === 'tonton-live') { location.replace('#live'); return; }
@@ -367,11 +516,12 @@
     view.innerHTML = html;
     window.scrollTo(0, 0);
     if (r.startsWith('tonton/')) mountPlayer(r.slice(7));
+    if (r.startsWith('playlist/') && S.pl.has(r.slice(9))) mountPlaylist(r.slice(9));
     if (r === 'live' && liveNow()[0]) mountPlayer(liveNow()[0].id, 'live', { autoplay: 1 });
     if (r === 'utama' && window.Solat) Solat.fill();
     if (r === 'zon' && window.Solat) Solat.zoneList();
     livePill();
-    const t = S.byId.get(r.slice(7));
+    const t = S.byId.get(r.slice(7)) || S.penuhById?.get(r.slice(7));
     document.title = r.startsWith('tonton/') && t ? `${ttl(t)} · PROmediaTAJDID` : 'PROmediaTAJDID';
   }
 
@@ -379,8 +529,13 @@
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
-    if (act === 'lib-filter') { S.lib.filter = b.dataset.key; render(); }
-    else if (act === 'lib-mode') { S.lib.mode = b.dataset.key; render(); }
+    if (act === 'lib-filter') { S.lib.filter = b.dataset.key; S.lib.shown = 60; render(); }
+    else if (act === 'lib-more') { S.lib.shown += 100; document.getElementById('lib-results').innerHTML = libResults(); }
+    else if (act === 'pl-play') {
+      const i = Number(b.dataset.i);
+      try { player.playVideoAt(i); } catch { location.hash = '#tonton/' + b.dataset.id; return; }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     else if (act === 'klip-filter') { S.klipFilter = b.dataset.key; render(); }
     else if (act === 'zon-gps') Solat.gps();
     else if (act === 'zon-pick') Solat.pick(b.dataset.code);
@@ -396,8 +551,9 @@
   });
   view.addEventListener('input', (e) => {
     if (e.target.id === 'zon-q') { Solat.zoneList(e.target.value); return; }
+    if (e.target.id === 'pl-q') { S.plQ = e.target.value; document.getElementById('pl-results').innerHTML = plResults(); return; }
     if (e.target.id !== 'lib-q') return;
-    S.lib.q = e.target.value;
+    S.lib.q = e.target.value; S.lib.shown = 60;
     document.getElementById('lib-results').innerHTML = libResults();
   });
   window.addEventListener('hashchange', render);
@@ -487,7 +643,7 @@
     if (document.hidden) return;
     await load();
     const r = current();
-    if (!r.startsWith('tonton') && !(r === 'pustaka' && S.lib.q)) render();
+    if (r === 'utama' || r === 'live' || r === 'klip') render();
   }, 5 * 60 * 1000);
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
