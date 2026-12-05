@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tv.promediatajdid.app",
+      "sha256_cert_fingerprints": [
+        "B6:A2:BC:6E:E7:AA:2D:BA:66:CA:98:86:7E:15:76:41:99:50:F4:2B:8E:C2:E7:88:08:6E:26:E5:FE:1E:2E:02"
+      ]
+    }
+  }
+]
