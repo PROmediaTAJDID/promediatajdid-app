@@ -11,7 +11,8 @@ Video baru masuk ke dalam app dengan sendiri, tanpa perlu dikemas kini secara ma
 
 | Tab | Isi |
 |---|---|
-| **Utama** | Banner live (atau live akan datang), Sambung tonton, kuliah terbaru, klip pendek dan siri kuliah |
+| **Utama** | Kad waktu solat (zon JAKIM, kiraan masa ke waktu seterusnya, Imsak/Syuruk/Dhuha, tukar zon atau guna lokasi), banner live, Sambung tonton, kuliah terbaru, klip pendek dan siri kuliah |
+| **Live** (tambahan) | Bila channel sedang live, siaran terus dimainkan dalam tab Live dan butang merah **LIVE** muncul di bar atas |
 | **Pustaka** | Carian, penapis ikut penceramah, video Disimpan, serta paparan ikut siri dengan progress (contoh: 3/40 ditonton) |
 | **Klip** | Semua video dari channel Short Video, boleh ditapis ikut penceramah |
 | **Live** | Siaran yang sedang berlangsung, jadual live akan datang (dengan butang tambah ke Kalendar Google) dan rakaman live terkini |
@@ -60,6 +61,15 @@ Cara dapatkan kunci:
 
 Penggunaan kuota sangat kecil (anggaran beberapa ratus unit sehari), jauh di bawah kuota percuma harian.
 
+## Siaran live dalam app
+
+App mengesan siaran live dengan dua cara:
+
+1. **Dalam telefon (serta-merta):** setiap 2 minit app menyemak video live yang bertarikh hari ini (format tajuk `(🔴LIVE) DD-MM-YYYY ...`) atau yang dijadualkan dalam 6 jam. Jadi **jadualkan live lebih awal** di YouTube Studio dengan tajuk berformat tarikh hari itu.
+2. **Server GitHub (setiap ~10–20 minit):** menyemak halaman `/live` channel, termasuk siaran yang tidak dijadualkan.
+
+**Wajib:** siaran live mesti **Allow embedding**. Di YouTube Studio: Go Live → Stream settings → tandakan *Allow embedding*, dan semak *Settings → Upload defaults*.
+
 ## Perkara yang perlu disemak di YouTube Studio
 
 - Ada video yang **menutup "Allow embedding"**. Video seperti ini hanya boleh dibuka melalui butang "Tonton di YouTube". Untuk membetulkannya, pergi ke YouTube Studio, buka video itu, pilih **Show more** dan tandakan **Allow embedding**. Ia juga boleh ditetapkan sebagai default di **Settings → Upload defaults**.
@@ -88,6 +98,7 @@ App ini ialah PWA, jadi ia boleh dibungkus menjadi app Android menggunakan **PWA
 
 ```
 index.html, styles.css, app.js   app (tiada build step)
+solat.js                         waktu solat (data: api.waktusolat.app, takwim JAKIM)
 manifest.webmanifest, sw.js      boleh dipasang di telefon & buka laju
 icons/                           ikon app (gantikan dengan logo)
 data/videos.json                 senarai video (dijana automatik — jangan edit)

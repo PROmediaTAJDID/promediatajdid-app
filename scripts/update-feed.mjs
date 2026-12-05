@@ -182,6 +182,21 @@ async function checkEmbed(videos) {
   const off = videos.filter((v) => v.embed === false).length;
   if (off) console.log(`Amaran: ${off} video menutup "Allow embedding" (hanya boleh ditonton di YouTube).`);
 }
+// Tanpa API: halaman /live channel menunjuk terus ke video yang sedang live.
+async function liveNowFromPage(channel) {
+  try {
+    const res = await fetch(`https://www.youtube.com/channel/${channel.id}/live`, {
+      headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'accept-language': 'en' }
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const id = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1];
+    const live = /"isLiveNow":true|"isLive":true/.test(html) && !/"isUpcoming":true/.test(html);
+    if (!id || !live) return null;
+    const title = decode((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || '');
+    return { id, title };
+  } catch { return null; }
+}
 const ytWatch = (id) => `https://www.youtube.com/watch?v=${id}`;
 
 function isoDur(d) {
@@ -207,6 +222,18 @@ async function main() {
     if (API_KEY && BACKFILL) await backfill(ch, byId);
   }
 
+  // Siaran yang sedang live (tanpa API). Video live baru mungkin belum masuk suapan RSS.
+  const liveIds = new Set();
+  if (!API_KEY && !process.env.FEED_DIR) {
+    for (const ch of CONFIG.channels.filter((c) => c.key === 'full')) {
+      const lv = await liveNowFromPage(ch);
+      if (!lv) continue;
+      liveIds.add(lv.id);
+      if (!byId.has(lv.id)) byId.set(lv.id, { id: lv.id, ch: ch.key, rawTitle: lv.title || 'Siaran langsung', published: new Date().toISOString() });
+      console.log(`SEDANG LIVE: ${lv.id} ${lv.title}`);
+    }
+  }
+
   let videos = [...byId.values()];
   if (API_KEY) await enrich(videos);
   videos = videos.filter((v) => !v.gone);
@@ -226,6 +253,7 @@ async function main() {
     if (!v.checked) {
       // Tanpa API: teka dari tajuk. Tarikh tajuk melebihi hari ini = live akan datang.
       v.live = p.liveTag ? (p.date && p.date > today ? 'upcoming' : 'recorded') : 'none';
+      if (liveIds.has(v.id)) v.live = 'live';
     }
     delete v.liveTag;
     delete v.views;

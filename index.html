@@ -13,6 +13,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Jika telefon membuka app dalam mod "Desktop site" (lebar ~980px), besarkan semula supaya saiz betul.
+    (function () {
+      var d = document.documentElement;
+      function fit() {
+        var sw = screen.width, iw = window.innerWidth;
+        var touch = (navigator.maxTouchPoints || 0) > 0 || matchMedia('(pointer: coarse)').matches;
+        if (touch && sw && iw > sw * 1.2) { d.style.zoom = (iw / sw).toFixed(3); d.classList.add('fit'); }
+        else { d.style.zoom = ''; d.classList.remove('fit'); }
+      }
+      fit();
+      addEventListener('resize', function () { d.style.zoom = ''; fit(); });
+    })();
+  </script>
 </head>
 <body>
   <header class="top">
@@ -20,6 +34,7 @@
       <img src="icons/logo.png" alt="PROmediaTAJDID" width="87" height="50">
       <span class="brand-tag">MEDIA OF<br>SUNNAH</span>
     </a>
+    <a class="live-pill" id="live-pill" href="#live" hidden><span class="dot" aria-hidden="true"></span>LIVE</a>
     <a class="icon-btn" href="#live" aria-label="Jadual live">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
     </a>
@@ -44,6 +59,7 @@
     </a>
   </nav>
 
+  <script src="solat.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

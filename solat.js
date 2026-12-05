@@ -1,0 +1,196 @@
+/* Waktu solat ikut zon JAKIM. Data dari api.waktusolat.app (salinan takwim rasmi e-Solat JAKIM). */
+window.Solat = (() => {
+  const TZ = 'Asia/Kuala_Lumpur';
+  const API = 'https://api.waktusolat.app';
+  const DEFAULT = { code: 'WLY01', name: 'Kuala Lumpur, Putrajaya', state: 'Wilayah Persekutuan' };
+  const FIVE = [['fajr', 'Subuh'], ['dhuhr', 'Zohor'], ['asr', 'Asar'], ['maghrib', 'Maghrib'], ['isha', 'Isyak']];
+  const HIJRI = ['Muharram', 'Safar', 'Rabiulawal', 'Rabiulakhir', 'Jamadilawal', 'Jamadilakhir', 'Rejab', 'Syaaban', 'Ramadan', 'Syawal', 'Zulkaedah', 'Zulhijjah'];
+
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem('pt.' + k)) ?? d; } catch { return d; } };
+  const set = (k, v) => { try { localStorage.setItem('pt.' + k, JSON.stringify(v)); } catch { /* storan penuh */ } };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const zone = () => get('zone', DEFAULT);
+  const ymdMY = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+  const hm = (sec) => new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ })
+    .format(new Date(sec * 1000)).replace(/\s?[ap]m$/i, '');
+  const hour = () => Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: TZ }).format(new Date()));
+
+  function hijri(s) {
+    const m = String(s || '').match(/^(\d+)-(\d+)-(\d+)$/);
+    return m ? `${Number(m[3])} ${HIJRI[Number(m[2]) - 1] || ''} ${m[1]}H` : '';
+  }
+  function greet() {
+    const h = hour();
+    return h < 12 ? 'Selamat pagi' : h < 14 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam';
+  }
+
+  // Takwim sebulan, disimpan dalam telefon supaya terus keluar walaupun internet lemah.
+  const pending = new Map();
+  async function month(code, y, m) {
+    const key = `solat.${code}.${y}-${m}`;
+    const cached = get(key, null);
+    if (cached) return cached;
+    const k = key;
+    if (!pending.has(k)) {
+      pending.set(k, fetch(`${API}/v2/solat/${code}?year=${y}&month=${m}`)
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then((j) => {
+          const days = (j.prayers || []).map((p) => ({ d: p.day, h: p.hijri, imsak: p.imsak, fajr: p.fajr, syuruk: p.syuruk, dhuha: p.dhuha, dhuhr: p.dhuhr, asr: p.asr, maghrib: p.maghrib, isha: p.isha }));
+          if (days.length) {
+            // buang takwim zon lain supaya storan tidak penuh
+            const stale = [];
+            for (let i = 0; i < localStorage.length; i++) {
+              const old = localStorage.key(i);
+              if (old && old.startsWith('pt.solat.') && !old.startsWith(`pt.solat.${code}.`)) stale.push(old);
+            }
+            stale.forEach((o) => localStorage.removeItem(o));
+            set(key, days);
+          }
+          return days;
+        })
+        .finally(() => pending.delete(k)));
+    }
+    return pending.get(k);
+  }
+
+  async function days() {
+    const z = zone();
+    const now = new Date();
+    const [y, m, d] = ymdMY(now).split('-').map(Number);
+    const list = await month(z.code, y, m);
+    const today = list.find((x) => x.d === d);
+    let tomorrow = list.find((x) => x.d === d + 1);
+    if (!tomorrow) {
+      const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+      try { tomorrow = (await month(z.code, ny, nm)).find((x) => x.d === 1); } catch { /* esok belum ada */ }
+    }
+    return { z, today, tomorrow };
+  }
+
+  function nextPrayer(today, tomorrow) {
+    const now = Date.now() / 1000;
+    for (const [k, label] of FIVE) if (today[k] > now) return { k, label, at: today[k], day: 'today' };
+    if (tomorrow) return { k: 'fajr', label: 'Subuh', at: tomorrow.fajr, day: 'tomorrow' };
+    return null;
+  }
+  function countdown(at) {
+    const s = Math.max(0, Math.round(at - Date.now() / 1000));
+    const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60;
+    return (h ? `${h}j ` : '') + `${mi}m ${String(se).padStart(2, '0')}s`;
+  }
+
+  const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>';
+  const clock = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+  function shell() {
+    return '<section class="solat" id="solat" aria-label="Waktu solat"><p class="solat-load">Memuatkan waktu solat…</p></section>';
+  }
+
+  function cardHTML({ z, today, tomorrow }) {
+    const nx = nextPrayer(today, tomorrow);
+    const chips = FIVE.map(([k, label]) => {
+      const on = nx && nx.day === 'today' && nx.k === k;
+      return `<li class="${on ? 'on' : ''}"${on ? ' aria-current="true"' : ''}><span>${label}</span><b>${hm(today[k])}</b></li>`;
+    }).join('');
+    return `<div class="solat-top">
+        <div class="solat-greet">Assalamualaikum · ${greet()}</div>
+        <a class="solat-zone-btn" href="#zon">Tukar zon</a>
+      </div>
+      <a class="solat-loc" href="#zon">${pin}<span><b>${esc(z.name)}</b><small>${esc(z.code)} · ${esc(hijri(today.h))}</small></span></a>
+      ${nx ? `<div class="solat-next">
+        <div><span class="dot" aria-hidden="true"></span><span class="lbl">${nx.label}${nx.day === 'tomorrow' ? ' esok' : ''}</span><span class="tm">${hm(nx.at)}</span></div>
+        <div class="cd" role="timer" aria-label="Masa berbaki">${clock}<span id="solat-cd" data-at="${nx.at}">${countdown(nx.at)}</span></div>
+      </div>` : ''}
+      <ul class="solat-five">${chips}</ul>
+      <p class="solat-extra">Imsak <b>${hm(today.imsak)}</b> · Syuruk <b>${hm(today.syuruk)}</b> · Dhuha <b>${hm(today.dhuha)}</b></p>`;
+  }
+
+  async function fill() {
+    const el = document.getElementById('solat');
+    if (!el) return;
+    try {
+      const d = await days();
+      if (!d.today) throw new Error('tiada data');
+      const el2 = document.getElementById('solat');
+      if (el2) el2.innerHTML = cardHTML(d);
+    } catch {
+      const el2 = document.getElementById('solat');
+      if (el2) el2.innerHTML = `<p class="solat-load">Waktu solat tidak dapat dimuatkan. Semak sambungan internet. <a href="#zon">Tukar zon</a></p>`;
+    }
+  }
+
+  // Detik kiraan setiap saat; bila waktu masuk, kad dikira semula.
+  setInterval(() => {
+    const cd = document.getElementById('solat-cd');
+    if (!cd || document.hidden) return;
+    const at = Number(cd.dataset.at);
+    if (Date.now() / 1000 >= at) fill(); else cd.textContent = countdown(at);
+  }, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fill(); });
+
+  // ---------- pilih zon ----------
+  let zonesCache = null;
+  async function zones() {
+    if (zonesCache) return zonesCache;
+    const c = get('zones', null);
+    if (c && c.at > Date.now() - 30 * 86400e3) return (zonesCache = c.list);
+    const r = await fetch(`${API}/zones`);
+    if (!r.ok) throw new Error(r.status);
+    const list = (await r.json()).map((x) => ({ code: x.jakimCode, state: x.negeri, name: x.daerah }));
+    set('zones', { at: Date.now(), list });
+    return (zonesCache = list);
+  }
+  function choose(z) { set('zone', z); location.hash = '#utama'; }
+
+  function zonePage() {
+    const z = zone();
+    return `<div class="stack">
+      <a class="back" href="#utama"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Utama</a>
+      <h1 class="h-page">Zon waktu solat</h1>
+      <p class="muted" style="margin:0">Sekarang: <b>${esc(z.code)}</b> · ${esc(z.name)}</p>
+      <button type="button" class="btn" data-act="zon-gps">${pin}Guna lokasi saya</button>
+      <p class="muted" id="zon-msg" role="status" style="margin:0"></p>
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="zon-q" type="search" placeholder="Cari daerah atau negeri" autocomplete="off" aria-label="Cari zon"></label>
+      <div id="zon-list"><p class="muted">Memuatkan senarai zon…</p></div>
+      <p class="foot">Waktu solat ikut takwim JAKIM (e-Solat).</p>
+    </div>`;
+  }
+  async function zoneList(q = '') {
+    const box = document.getElementById('zon-list');
+    if (!box) return;
+    try {
+      const all = await zones();
+      const s = q.trim().toLowerCase();
+      const list = all.filter((x) => !s || `${x.state} ${x.name} ${x.code}`.toLowerCase().includes(s));
+      const groups = new Map();
+      for (const x of list) { if (!groups.has(x.state)) groups.set(x.state, []); groups.get(x.state).push(x); }
+      const cur = zone().code;
+      box.innerHTML = list.length ? [...groups].map(([st, xs]) => `<section class="sec"><h2 class="h-sec">${esc(st)}</h2><div class="zones">${xs.map((x) =>
+        `<button type="button" class="zone${x.code === cur ? ' on' : ''}" data-act="zon-pick" data-code="${esc(x.code)}"><b>${esc(x.code)}</b><span>${esc(x.name)}</span></button>`).join('')}</div></section>`).join('')
+        : '<p class="empty">Tiada zon sepadan.</p>';
+    } catch {
+      box.innerHTML = '<p class="empty">Senarai zon tidak dapat dimuatkan. Semak sambungan internet.</p>';
+    }
+  }
+  async function pick(code) {
+    const x = (await zones()).find((z) => z.code === code);
+    if (x) choose({ code: x.code, name: x.name, state: x.state });
+  }
+  function gps() {
+    const msg = document.getElementById('zon-msg');
+    if (!navigator.geolocation) { if (msg) msg.textContent = 'Telefon ini tidak menyokong lokasi. Pilih zon dari senarai.'; return; }
+    if (msg) msg.textContent = 'Mencari lokasi…';
+    navigator.geolocation.getCurrentPosition(async (p) => {
+      try {
+        const r = await fetch(`${API}/zones/${p.coords.latitude.toFixed(4)}/${p.coords.longitude.toFixed(4)}`);
+        if (!r.ok) throw new Error(r.status);
+        const j = await r.json();
+        await pick(j.zone);
+      } catch { if (msg) msg.textContent = 'Lokasi di luar Malaysia atau tidak dapat disemak. Pilih zon dari senarai.'; }
+    }, () => { if (msg) msg.textContent = 'Akses lokasi tidak dibenarkan. Pilih zon dari senarai.'; }, { timeout: 15000, maximumAge: 600000 });
+  }
+
+  return { shell, fill, zonePage, zoneList, pick, gps };
+})();
