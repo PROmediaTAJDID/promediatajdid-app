@@ -1010,6 +1010,9 @@
     // jangan ganggu pengguna yang sedang menaip dalam kotak carian
     if ((r === 'utama' || r === 'live' || r === 'klip') && document.activeElement?.type !== 'search') render();
   }, 5 * 60 * 1000);
-  // OneSignal mendaftar service worker yang sama (sw.js). Jika OneSignal tidak dimuatkan (contoh luar talian), daftar sendiri.
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => setTimeout(() => { if (!S.os) navigator.serviceWorker.register('sw.js').catch(() => {}); }, 8000));
+  // Daftar sw.js hanya jika belum ada. OneSignal mendaftar fail yang sama (dengan ?appId=...) bila pengguna melanggan;
+  // jangan daftar semula supaya kedua-duanya tidak bertukar ganti setiap kali app dibuka.
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => {
+    navigator.serviceWorker.getRegistration('./').then((r) => { if (!r) navigator.serviceWorker.register('sw.js').catch(() => {}); }).catch(() => {});
+  });
 }
