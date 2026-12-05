@@ -875,6 +875,11 @@
     const iNew = TAB_ORDER.indexOf(tab), iOld = TAB_ORDER.indexOf(S.lastTab);
     const slide = S.lastTab && tab !== S.lastTab && iNew >= 0 && iOld >= 0 ? (iNew > iOld ? 'from-right' : 'from-left') : '';
     S.lastTab = tab;
+    // sub-tab dalam tab Video (Kuliah Penuh | Klip | Playlist): kandungan meluncur ikut arah, penanda putih turut bergerak
+    const sub = r === 'penuh' ? 0 : r === 'klip' ? 1 : r === 'playlist' || r.startsWith('playlist/') ? 2 : undefined;
+    const prevSub = S.lastSub;
+    S.lastSub = sub;
+    const subMove = !slide && sub !== undefined && prevSub !== undefined && sub !== prevSub && r.indexOf('/') < 0;
     document.querySelectorAll('.tabs a').forEach((a) => {
       if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -895,6 +900,15 @@
     else html = pageUtama();
     view.innerHTML = html;
     if (slide) { view.classList.remove('from-right', 'from-left'); void view.offsetWidth; view.classList.add(slide); }
+    const nav = view.querySelector('.subtabs');
+    if (nav && sub !== undefined) {
+      nav.style.setProperty('--i', subMove ? prevSub : sub);
+      if (subMove) {
+        requestAnimationFrame(() => requestAnimationFrame(() => nav.style.setProperty('--i', sub)));
+        const dir = sub > prevSub ? 'from-right' : 'from-left';
+        for (let el = nav.nextElementSibling; el; el = el.nextElementSibling) el.classList.add(dir);
+      }
+    }
     window.scrollTo(0, 0);
     if (r.startsWith('tonton/')) mountPlayer(r.slice(7));
     if (r.startsWith('playlist/') && S.pl.has(r.slice(9))) mountPlaylist(r.slice(9));
