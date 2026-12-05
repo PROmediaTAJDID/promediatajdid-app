@@ -68,8 +68,6 @@ window.I18N = (() => {
     'Notifikasi disekat untuk app ini. Benarkan dalam tetapan telefon.': 'Notifications are blocked for this app. Allow them in your phone settings.',
     'Telefon ini tidak menyokong notifikasi.': 'This phone does not support notifications.',
     'Audio azan belum tersedia untuk muazzin ini.': 'Azan audio is not available yet for this muazzin.',
-    'Azan klasik': 'Classic azan', 'Rakaman studio': 'Studio recording', 'Casablanca, Maghribi': 'Casablanca, Morocco',
-    'Kredit audio (Wikimedia Commons): Sabah Fakhri, domain awam · Masjid Hassan II oleh Fraguando, CC BY-SA 4.0 · Azan klasik oleh Adam-synagda, CC0': 'Audio credits (Wikimedia Commons): Sabah Fakhri, public domain · Hassan II Mosque by Fraguando, CC BY-SA 4.0 · Classic azan by Adam-synagda, CC0',
     'Tentang': 'About', 'Seliaan penuh': 'Managed by'
   };
   // Padanan seluruh teks dengan corak

@@ -260,9 +260,10 @@
     return list;
   }
 
-  // Sub-tab dalam tab Penuh: Semua kuliah | Playlist
-  const subTabs = (on) => `<h1 class="h-page">Kuliah Penuh</h1><nav class="subtabs" aria-label="Kuliah Penuh">` +
-    `<a href="#penuh"${on === 'penuh' ? ' aria-current="page"' : ''}>Semua Kuliah</a>` +
+  // Sub-tab dalam tab Video: Kuliah Penuh | Klip | Playlist
+  const subTabs = (on) => `<h1 class="h-page">Video</h1><nav class="subtabs" aria-label="Video">` +
+    `<a href="#penuh"${on === 'penuh' ? ' aria-current="page"' : ''}>Kuliah Penuh</a>` +
+    `<a href="#klip"${on === 'klip' ? ' aria-current="page"' : ''}>Klip</a>` +
     `<a href="#playlist"${on === 'playlist' ? ' aria-current="page"' : ''}>Playlist${S.pls ? ` <span>${S.pls.length}</span>` : ''}</a></nav>`;
 
   function pagePenuh() {
@@ -461,14 +462,14 @@
   function pageKlip() {
     if (!S.klip) {
       loadKlip().then(() => { if (current() === 'klip') render(); });
-      return '<div class="stack"><h1 class="h-page">Klip Pendek</h1><p class="loading">Memuatkan semua klip…</p></div>';
+      return `<div class="stack">${subTabs('klip')}<p class="loading">Memuatkan semua klip…</p></div>`;
     }
     const list = S.klip;
     const sp = speakers(list).filter((x) => x.n >= 3).slice(0, 15);
     const f = S.klipFilter;
     const chip = (key, label) => `<button type="button" class="chip" data-act="klip-filter" data-key="${esc(key)}" aria-pressed="${f === key}">${esc(label)}</button>`;
     return `<div class="stack">
-      <h1 class="h-page">Klip Pendek</h1>
+      ${subTabs('klip')}
       ${searchBox('klip-q', S.klipQ, 'Cari tajuk atau penceramah', 'Cari klip')}
       <div class="chips" role="group" aria-label="Penapis klip">${chip('semua', 'Semua')}${sp.map((s) => chip(s.key, s.name)).join('')}${list.some((v) => !v.speakerKey) ? chip('lain', 'Lain-lain') : ''}</div>
       <div id="klip-results">${klipResults()}</div>
@@ -638,14 +639,17 @@
 
   // ---------- Tetapan & notifikasi ----------
   // Fail audio azan: audio/azan-<key>.mp3. "takbir" = saat tamat takbir pertama (Allahu Akbar x4).
-  // Rakaman berlesen bebas dari Wikimedia Commons (lihat kredit di tab Tetapan & README).
-  const MUAZZIN = [
-    { key: 'fakhri', name: 'Sabah Fakhri', place: 'Aleppo, Syria', takbir: 27.5 },
-    { key: 'hassan2', name: 'Masjid Hassan II', place: 'Casablanca, Maghribi', takbir: 31.8 },
-    { key: 'klasik', name: 'Azan klasik', place: 'Rakaman studio', takbir: 30.8 }
-  ];
-  const DEF_SET = { solat: false, solatStyle: 'default', muazzin: 'fakhri', azanType: 'full', video: true, live: true };
-  const prefs = () => ({ ...DEF_SET, ...store.get('set', {}) });
+  // Pilihan "Azan" hanya dipaparkan bila senarai ini ada rakaman (rakaman azan Malaysia sedang disediakan).
+  // Contoh: { key: 'malaysia', name: 'Azan Malaysia', place: '...', takbir: 30, credit: '...' }
+  const MUAZZIN = [];
+  const AZAN_READY = MUAZZIN.length > 0;
+  const DEF_SET = { solat: false, solatStyle: 'default', muazzin: MUAZZIN[0]?.key || 'malaysia', azanType: 'full', video: true, live: true };
+  const prefs = () => {
+    const p = { ...DEF_SET, ...store.get('set', {}) };
+    if (!AZAN_READY) p.solatStyle = 'default';
+    if (!MUAZZIN.some((m) => m.key === p.muazzin)) p.muazzin = DEF_SET.muazzin; // muazzin lama yang sudah dibuang
+    return p;
+  };
   const NOTIF = 'Notification' in window && 'serviceWorker' in navigator;
   const perm = () => (NJS ? String(window.PTNative.permission()) : NOTIF ? Notification.permission : 'unsupported');
 
@@ -661,8 +665,8 @@
   if (NJS || NATIVE) {
     window.PTSync = (p = prefs(), lang = window.I18N?.lang || 'ms') => {
       const z = window.Solat ? Solat.zone() : {};
-      if (NJS) { window.PTNative.setPrefs(JSON.stringify({ ...p, lang, zone: z.code || '', zn: z.name || '' })); return; }
-      const q = new URLSearchParams({ solat: p.solat ? '1' : '0', style: p.solatStyle, m: p.muazzin, t: p.azanType, lang, zone: z.code || '', zn: z.name || '' });
+      if (NJS) { window.PTNative.setPrefs(JSON.stringify({ ...p, lang, zone: z.code || '', zn: z.name || '', zs: z.state || '' })); return; }
+      const q = new URLSearchParams({ solat: p.solat ? '1' : '0', style: p.solatStyle, m: p.muazzin, t: p.azanType, lang, zone: z.code || '', zn: z.name || '', zs: z.state || '' });
       location.href = `intent://set?${q}#Intent;scheme=ptapp;package=tv.promediatajdid.app;end`;
     };
   }
@@ -747,6 +751,7 @@
   function playAzan(key, type, btn) {
     stopAzan();
     const m = MUAZZIN.find((x) => x.key === key) || MUAZZIN[0]; // pilihan lama yang sudah tiada -> pilihan pertama
+    if (!m) return;
     const a = new Audio(`audio/azan-${m.key}.mp3`);
     azanAudio = a;
     S.azanLive = !btn; // azan sebenar (bukan contoh) terus berbunyi walaupun bertukar skrin
@@ -820,17 +825,17 @@
         ${seg('lang', window.I18N?.lang || 'ms', [['ms', 'Bahasa Melayu'], ['en', 'English']], 'Bahasa')}</section>
       <section class="set-card"><h2 class="h-sec">Notifikasi waktu solat</h2>
         ${sw('solat', p.solat, 'Notifikasi waktu solat', 'Beritahu setiap kali masuk waktu solat')}
-        ${p.solat ? `<div class="set-sub"><p class="set-label">Gaya notifikasi</p>
+        ${p.solat && AZAN_READY ? `<div class="set-sub"><p class="set-label">Gaya notifikasi</p>
           ${seg('solat-style', p.solatStyle, [['default', 'Notifikasi biasa'], ['azan', 'Azan']], 'Gaya notifikasi')}
-          ${p.solatStyle === 'azan' ? `<p class="set-label">Muazzin</p>
+          ${p.solatStyle === 'azan' ? `${MUAZZIN.length > 1 ? `<p class="set-label">Muazzin</p>
             <div class="opts" role="radiogroup" aria-label="Muazzin">${MUAZZIN.map((m) =>
-              `<button type="button" class="opt" role="radio" data-act="muazzin" data-v="${m.key}" aria-checked="${p.muazzin === m.key}"><b>${esc(m.name)}</b><small>${esc(m.place)}</small></button>`).join('')}</div>
+              `<button type="button" class="opt" role="radio" data-act="muazzin" data-v="${m.key}" aria-checked="${p.muazzin === m.key}"><b>${esc(m.name)}</b><small>${esc(m.place)}</small></button>`).join('')}</div>` : ''}
             <p class="set-label">Jenis azan</p>
             ${seg('azan-type', p.azanType, [['full', 'Azan penuh'], ['takbir', 'Takbir pertama sahaja']], 'Jenis azan')}
             <button type="button" class="btn ghost" data-act="azan-test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>Dengar contoh</button>
             <p class="muted" id="azan-msg" role="status" style="margin:0"></p>
             ${NATIVE ? '<p class="muted" style="margin:0">Azan tetap berbunyi walaupun app ditutup.</p>' : ''}
-            <p class="credit">Kredit audio (Wikimedia Commons): Sabah Fakhri, domain awam · Masjid Hassan II oleh Fraguando, CC BY-SA 4.0 · Azan klasik oleh Adam-synagda, CC0</p>` : ''}</div>` : ''}
+            ${MUAZZIN.filter((m) => m.credit).map((m) => `<p class="credit">${esc(m.credit)}</p>`).join('')}` : ''}</div>` : ''}
       </section>
       ${NATIVE ? `<section class="set-card"><h2 class="h-sec">Widget waktu solat</h2>
         <p class="muted" style="margin:0">Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmedia.</p></section>` : ''}
@@ -859,13 +864,13 @@
   }
 
   // ---------- laluan ----------
-  const TAB_ORDER = ['utama', 'penuh', 'klip', 'live', 'donate', 'tetapan'];
+  const TAB_ORDER = ['utama', 'penuh', 'live', 'donate', 'tetapan'];
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function render() {
     const r = current();
     stopPlayer();
     if (r !== 'tetapan' && azanAudio && !S.azanLive) stopAzan();
-    const tab = r.startsWith('siri/') || r === 'zon' ? 'utama' : r === 'pustaka' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
+    const tab = r.startsWith('siri/') || r === 'zon' ? 'utama' : r === 'pustaka' || r === 'klip' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
     // peralihan: tab di kanan masuk dari kanan, tab di kiri masuk dari kiri
     const iNew = TAB_ORDER.indexOf(tab), iOld = TAB_ORDER.indexOf(S.lastTab);
     const slide = S.lastTab && tab !== S.lastTab && iNew >= 0 && iOld >= 0 ? (iNew > iOld ? 'from-right' : 'from-left') : '';
