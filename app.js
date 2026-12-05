@@ -2,7 +2,7 @@
 {
   const TZ = 'Asia/Kuala_Lumpur';
   const view = document.getElementById('view');
-  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', shown: 60 }, klipFilter: 'semua', klipQ: '', liveQ: '', liveArc: [], penuh: null, pls: null, plQ: '', pl: new Map() };
+  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', shown: 60 }, klipFilter: 'semua', klipQ: '', klip: null, klipShown: 60, liveQ: '', liveArc: [], penuh: null, pls: null, plQ: '', pl: new Map() };
   let player = null;
   let tick = null;
 
@@ -50,6 +50,7 @@
     const bits = [];
     if (v.speaker) bits.push(v.speaker);
     if (v.fromPl) { if (v.date) bits.push(fmtDateY(v.date)); return bits.join(' · '); }
+    if (v.fromKlip) { bits.push(v.short ? 'Shorts' : v.published ? rel(v.published) : ''); return bits.filter(Boolean).join(' · '); }
     if (v.id === S.liveId) bits.push('Sedang berlangsung');
     else if (v.live === 'upcoming') bits.push(v.scheduled ? `${fmtDay(v.scheduled)}, ${fmtTime(v.scheduled)}` : v.date ? fmtDate(v.date) : 'Akan datang');
     else bits.push(rel(v.startedAt || v.published));
@@ -402,9 +403,37 @@
         <input id="${id}" type="search" placeholder="${ph}" value="${esc(val)}" autocomplete="off" aria-label="${label}"></label>`;
   const matchQ = (v, q) => !q || `${v.title} ${v.speaker || ''} ${v.series || ''}`.toLowerCase().includes(q);
 
+  // Semua klip channel short: RSS (tarikh tepat, paling baru) + data/klip.json (semua video & Shorts channel).
+  async function loadKlip() {
+    if (S.klip) return S.klip;
+    let extra = [];
+    try { const r = await fetch('data/klip.json', { cache: 'no-cache' }); if (r.ok) extra = (await r.json()).klip || []; } catch { /* guna RSS sahaja */ }
+    const byId = new Map(extra.map((x) => [x.id, x]));
+    const list = [];
+    const seen = new Set();
+    for (const v of clips()) {
+      const x = byId.get(v.id);
+      // nama penceramah dari klip.json (sudah diseragamkan) jika ada
+      list.push(x?.k ? { ...v, speaker: x.sp, speakerKey: x.k, topic: x.tp || v.topic, duration: v.duration || x.d } : { ...v, duration: v.duration || x?.d });
+      seen.add(v.id);
+    }
+    for (const x of extra) {
+      if (seen.has(x.id)) continue;
+      seen.add(x.id);
+      list.push({ id: x.id, ch: 'short', live: 'none', title: x.t, speaker: x.sp || null, speakerKey: x.k || null, topic: x.tp || x.t, duration: x.d || null, published: x.a ? x.a + 'T12:00:00+08:00' : null, short: !!x.s, fromKlip: true });
+    }
+    S.klip = list;
+    S.klipById = new Map(list.map((v) => [v.id, v]));
+    return list;
+  }
+
   function pageKlip() {
-    const list = clips();
-    const sp = speakers(list);
+    if (!S.klip) {
+      loadKlip().then(() => { if (current() === 'klip') render(); });
+      return '<div class="stack"><h1 class="h-page">Klip Pendek</h1><p class="loading">Memuatkan semua klip…</p></div>';
+    }
+    const list = S.klip;
+    const sp = speakers(list).filter((x) => x.n >= 3).slice(0, 15);
     const f = S.klipFilter;
     const chip = (key, label) => `<button type="button" class="chip" data-act="klip-filter" data-key="${esc(key)}" aria-pressed="${f === key}">${esc(label)}</button>`;
     return `<div class="stack">
@@ -418,8 +447,11 @@
   function klipResults() {
     const q = S.klipQ.trim().toLowerCase();
     const f = S.klipFilter;
-    const shown = clips().filter((v) => matchQ(v, q) && (f === 'semua' || (f === 'lain' ? !v.speakerKey : v.speakerKey === f)));
-    return shown.length ? `${q ? `<p class="muted">${shown.length} klip</p>` : ''}<div class="list"${q ? ' style="margin-top:10px"' : ''}>${shown.map(row).join('')}</div>` : `<p class="empty">${q ? 'Tiada klip sepadan.' : 'Tiada klip.'}</p>`;
+    const all = (S.klip || clips()).filter((v) => matchQ(v, q) && (f === 'semua' || (f === 'lain' ? !v.speakerKey : v.speakerKey === f)));
+    if (!all.length) return `<p class="empty">${q ? 'Tiada klip sepadan.' : 'Tiada klip.'}</p>`;
+    const shown = all.slice(0, S.klipShown);
+    return `<p class="muted">${all.length.toLocaleString('ms-MY')} klip</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
+      (all.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="klip-more">Tunjuk lagi (${(all.length - shown.length).toLocaleString('ms-MY')} lagi)</button>` : '');
   }
 
   // Senarai siaran live untuk carian: jadual akan datang + rakaman live (RSS) + rakaman live dalam playlist.
@@ -466,7 +498,7 @@
   }
 
   function pageTonton(id) {
-    const v = S.byId.get(id) || S.penuhById?.get(id) || { id, title: 'Video YouTube', ch: 'full', live: 'none' };
+    const v = S.byId.get(id) || S.penuhById?.get(id) || S.klipById?.get(id) || { id, title: 'Video YouTube', ch: 'full', live: 'none' };
     const isSaved = saved().has(id);
     let more = [];
     let moreTitle = '';
@@ -579,7 +611,7 @@
     if (r === 'utama' && window.Solat) Solat.fill();
     if (r === 'zon' && window.Solat) Solat.zoneList();
     livePill();
-    const t = S.byId.get(r.slice(7)) || S.penuhById?.get(r.slice(7));
+    const t = S.byId.get(r.slice(7)) || S.penuhById?.get(r.slice(7)) || S.klipById?.get(r.slice(7));
     document.title = r.startsWith('tonton/') && t ? `${ttl(t)} · PROmediaTAJDID` : 'PROmediaTAJDID';
   }
 
@@ -594,7 +626,8 @@
       try { player.playVideoAt(i); } catch { location.hash = '#tonton/' + b.dataset.id; return; }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    else if (act === 'klip-filter') { S.klipFilter = b.dataset.key; render(); }
+    else if (act === 'klip-filter') { S.klipFilter = b.dataset.key; S.klipShown = 60; render(); }
+    else if (act === 'klip-more') { S.klipShown += 100; document.getElementById('klip-results').innerHTML = klipResults(); }
     else if (act === 'zon-gps') Solat.gps();
     else if (act === 'zon-pick') Solat.pick(b.dataset.code);
     else if (act === 'save') {
@@ -609,7 +642,7 @@
   });
   view.addEventListener('input', (e) => {
     if (e.target.id === 'zon-q') { Solat.zoneList(e.target.value); return; }
-    if (e.target.id === 'klip-q') { S.klipQ = e.target.value; document.getElementById('klip-results').innerHTML = klipResults(); return; }
+    if (e.target.id === 'klip-q') { S.klipQ = e.target.value; S.klipShown = 60; document.getElementById('klip-results').innerHTML = klipResults(); return; }
     if (e.target.id === 'live-q') { S.liveQ = e.target.value; liveSearch(); return; }
     if (e.target.id === 'pl-q') { S.plQ = e.target.value; document.getElementById('pl-results').innerHTML = plResults(); return; }
     if (e.target.id !== 'lib-q') return;
@@ -702,6 +735,7 @@
   setInterval(async () => {
     if (document.hidden) return;
     await load();
+    if (S.klip) { S.klip = null; await loadKlip(); } // masukkan klip baru dari RSS
     const r = current();
     // jangan ganggu pengguna yang sedang menaip dalam kotak carian
     if ((r === 'utama' || r === 'live' || r === 'klip') && document.activeElement?.type !== 'search') render();

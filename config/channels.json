@@ -17,7 +17,18 @@
   "speakerAliases": {
     "prof dr rozaimi": "prof dr rozaimi ramle",
     "dr maza": "prof dato dr maza",
-    "prof dr maza": "prof dato dr maza"
+    "prof dr maza": "prof dato dr maza",
+    "dato dr maza": "prof dato dr maza",
+    "prof dato dr maza": "prof dato dr maza",
+    "dr rozaimi": "prof dr rozaimi ramle",
+    "dr rozaimi ramle": "prof dr rozaimi ramle",
+    "ustaz rizal": "ustaz rizal azizan",
+    "ustaz qarni": "ustaz qarni edrus",
+    "ustaz shamsuri hj ahmad": "ustaz shamsuri ahmad",
+    "ustaz adli saad": "ustaz adli mohd saad",
+    "ustaz halim": "ustaz halim hassan",
+    "ustaz nidlol": "ustaz nidlol masyhud",
+    "ustaz kadir sahak": "ustaz abdul kadir sahak"
   },
   "speakerNames": {
     "prof dato dr maza": "Prof Dato' Dr MAZA",

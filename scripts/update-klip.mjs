@@ -1,0 +1,180 @@
+// Tarik SEMUA video dan Shorts dari channel PROmediaTAJDID Short Video, simpan ke data/klip.json.
+// RSS YouTube hanya beri 15 video terbaru, jadi tab Klip perlukan senarai penuh ini untuk carian.
+// Tidak perlu kunci API (baca halaman awam YouTube).
+//
+// Guna:
+//   node scripts/update-klip.mjs           -> semak sekali sejam (minit 0–9 setiap jam)
+//   node scripts/update-klip.mjs --force   -> kemas kini sekarang
+//
+// Jika YouTube menyekat atau format halaman berubah, data lama dikekalkan (app terus berfungsi).
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = path.join(ROOT, 'data', 'klip.json');
+const CONFIG = JSON.parse(await fs.readFile(path.join(ROOT, 'config', 'channels.json'), 'utf8'));
+const FORCE = process.argv.includes('--force');
+const MAX_PAGES = 80;
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
+
+let clientVersion = '2.20261203.03.00';
+
+async function page(url) {
+  const res = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'en' } });
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  const html = await res.text();
+  const v = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/);
+  if (v) clientVersion = v[1];
+  const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
+  if (!m) throw new Error(`tiada ytInitialData: ${url}`);
+  return JSON.parse(m[1]);
+}
+
+async function more(token) {
+  const res = await fetch('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false', {
+    method: 'POST',
+    headers: { 'user-agent': UA, 'content-type': 'application/json', 'accept-language': 'en' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion, hl: 'en', gl: 'MY' } }, continuation: token })
+  });
+  if (!res.ok) throw new Error(`${res.status} continuation`);
+  return res.json();
+}
+
+// Kutip kad video (lockupViewModel), kad Shorts (shortsLockupViewModel) dan token sambungan pertama.
+function collect(o, out = { items: [], next: null }) {
+  if (!o || typeof o !== 'object') return out;
+  if (o.lockupViewModel) { out.items.push({ kind: 'video', l: o.lockupViewModel }); return out; }
+  if (o.shortsLockupViewModel) { out.items.push({ kind: 'short', l: o.shortsLockupViewModel }); return out; }
+  if (o.continuationItemRenderer) {
+    const t = o.continuationItemRenderer.continuationEndpoint?.continuationCommand?.token;
+    if (t && !out.next) out.next = t;
+    return out;
+  }
+  for (const k in o) collect(o[k], out);
+  return out;
+}
+
+async function allItems(url) {
+  let { items, next } = collect(await page(url));
+  let n = 0;
+  while (next && n++ < MAX_PAGES) {
+    const c = collect((await more(next)).onResponseReceivedActions || {});
+    items = items.concat(c.items);
+    next = c.next;
+  }
+  return items;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function retry(fn, tries = 3) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); } catch (err) { if (i >= tries) throw err; await sleep(1500 * i); }
+  }
+}
+
+// "18 hours ago", "3 weeks ago", "Streamed 2 months ago" -> anggaran tarikh terbit
+const UNIT = { second: 1, minute: 60, hour: 3600, day: 86400, week: 604800, month: 2629800, year: 31557600 };
+function approxDate(label, now) {
+  const m = String(label || '').match(/(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago/i);
+  return m ? new Date(now - Number(m[1]) * UNIT[m[2].toLowerCase()] * 1000).toISOString().slice(0, 10) : null;
+}
+const secs = (t) => (t && /^\d+(:\d+){1,2}$/.test(t) ? t.split(':').map(Number).reduce((a, n) => a * 60 + n, 0) : null);
+
+function find(o, pred) {
+  let hit = null;
+  (function w(x) {
+    if (hit || !x || typeof x !== 'object') return;
+    if (pred(x)) { hit = x; return; }
+    for (const k in x) w(x[k]);
+  })(o);
+  return hit;
+}
+
+function videoItem(l, now) {
+  const id = l.contentId;
+  const title = l.metadata?.lockupMetadataViewModel?.title?.content || '';
+  const badge = find(l.contentImage, (x) => x.thumbnailBadgeViewModel?.text)?.thumbnailBadgeViewModel.text;
+  const parts = find(l.metadata, (x) => Array.isArray(x.metadataRows))?.metadataRows.flatMap((r) => r.metadataParts || []) || [];
+  const age = parts.map((p) => p.accessibilityLabel || p.text?.content).find((s) => /ago/i.test(s || ''));
+  return id && title ? { id, t: title, d: secs(badge), a: approxDate(age, now) } : null;
+}
+function shortItem(l) {
+  const id = l.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId || (l.entityId || '').replace(/^shorts-shelf-item-/, '');
+  const title = l.overlayMetadata?.primaryText?.content || '';
+  return id && title ? { id, t: title, s: 1 } : null;
+}
+
+// ---------- penceramah (peraturan sama seperti scripts/update-feed.mjs untuk channel short) ----------
+const norm = (s) => s.toLowerCase().replace(/[.'’`,]/g, '').replace(/\s+/g, ' ').trim();
+const speakerKey = (raw) => { const k = norm(raw).replace(/^ss\s+/, ''); return CONFIG.speakerAliases[k] || k; };
+const SPEAKER_START = /^(ss|prof|dr|ustaz|ustazah|dato|datuk|syeikh|sheikh|tuan guru|imam|al-?fadhil)\b/i;
+function speakerOf(raw, known) {
+  const t = raw.replace(/\s+HD\s*1080p\s*$/i, '').replace(/\s*#\S+/g, '').trim();
+  let m;
+  if ((m = t.match(/^(.{3,45}?)\s*-\s+(.+)$/)) && (SPEAKER_START.test(m[1]) || known.has(speakerKey(m[1])))) return { sp: m[1].trim(), tp: m[2].trim() };
+  if ((m = t.match(/^(.+)\s+-\s+(.{3,45})$/)) && (SPEAKER_START.test(m[2]) || known.has(speakerKey(m[2])))) return { sp: m[2].trim(), tp: m[1].trim() };
+  return null;
+}
+
+// "USTAZ SHAMSURI AHMAD" -> "Ustaz Shamsuri Ahmad" (singkatan pendek seperti MAZA kekal)
+const tidyName = (s) => s.replace(/^SS\s+/i, '').replace(/\s+/g, ' ').trim()
+  .replace(/\S+/g, (w) => (w === w.toUpperCase() && w.length > 4 ? w[0] + w.slice(1).toLowerCase() : w));
+
+async function main() {
+  let old = null;
+  try { old = JSON.parse(await fs.readFile(OUT, 'utf8')); } catch { /* baru */ }
+  if (old && !FORCE && new Date().getUTCMinutes() >= 10) {
+    console.log('Klip disemak sekali sejam, langkau.');
+    return;
+  }
+  const ch = CONFIG.channels.find((c) => c.key === 'short');
+  const now = Date.now();
+  const vids = (await retry(() => allItems(`https://www.youtube.com/channel/${ch.id}/videos`)))
+    .filter((x) => x.kind === 'video' && x.l.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO').map((x) => videoItem(x.l, now)).filter(Boolean);
+  await sleep(400);
+  const shorts = (await retry(() => allItems(`https://www.youtube.com/channel/${ch.id}/shorts`)))
+    .filter((x) => x.kind === 'short').map((x) => shortItem(x.l)).filter(Boolean);
+  if (!vids.length && !shorts.length) throw new Error('tiada klip dijumpai (format halaman mungkin berubah)');
+
+  // Shorts tiada tarikh di halaman channel: anggar ikut kedudukan berbanding video biasa (hanya untuk susunan).
+  for (let i = 0; i < shorts.length; i++) {
+    const ref = vids[Math.min(vids.length - 1, Math.floor(i * vids.length / shorts.length))];
+    shorts[i].a = ref?.a || null;
+  }
+
+  // Penceramah: guna nama penceramah yang dikenali dari channel kuliah penuh.
+  let known = new Set(Object.keys(CONFIG.speakerNames));
+  try {
+    const vj = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'videos.json'), 'utf8'));
+    for (const v of vj.videos || []) if (v.speakerKey) known.add(v.speakerKey);
+  } catch { /* tiada */ }
+  const names = { ...CONFIG.speakerNames };
+  const seen = new Set();
+  const list = [];
+  for (const v of [...vids, ...shorts]) {
+    if (seen.has(v.id)) continue;
+    seen.add(v.id);
+    const hit = speakerOf(v.t, known);
+    if (hit) {
+      const k = speakerKey(hit.sp);
+      if (!names[k]) names[k] = tidyName(hit.sp);
+      v.k = k;
+      v.tp = hit.tp;
+    }
+    list.push(v);
+  }
+  for (const v of list) if (v.k) v.sp = names[v.k];
+
+  const sig = (l) => JSON.stringify((l || []).map((v) => [v.id, v.t, v.d, v.s, v.k, v.sp, v.tp]));
+  if (old && sig(old.klip) === sig(list)) { console.log(`Tiada perubahan klip (${list.length}).`); return; }
+  const out = { updated: new Date().toISOString(), channel: ch.id, klip: list };
+  await fs.writeFile(OUT, JSON.stringify(out).replace(/},{"id"/g, '},\n{"id"') + '\n');
+  console.log(`Disimpan: ${list.length} klip (${vids.length} video, ${shorts.length} shorts).`);
+}
+
+main().catch((err) => {
+  // Jangan gagalkan workflow: data lama kekal digunakan.
+  console.error(`Amaran klip: ${err.message}`);
+});

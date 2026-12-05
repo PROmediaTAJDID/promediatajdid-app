@@ -42,6 +42,9 @@ jobs:
       - name: Tarik playlist channel
         run: node scripts/update-playlists.mjs
 
+      - name: Tarik semua klip channel short
+        run: node scripts/update-klip.mjs
+
       - name: Simpan senarai video jika berubah
         id: commit
         run: |
