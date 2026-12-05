@@ -2,7 +2,7 @@
 {
   const TZ = 'Asia/Kuala_Lumpur';
   const view = document.getElementById('view');
-  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', shown: 60 }, klipFilter: 'semua', penuh: null, pls: null, plQ: '', pl: new Map() };
+  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', shown: 60 }, klipFilter: 'semua', klipQ: '', liveQ: '', liveArc: [], penuh: null, pls: null, plQ: '', pl: new Map() };
   let player = null;
   let tick = null;
 
@@ -168,7 +168,7 @@
       ${live.length > 1 ? `<section class="sec"><div class="list">${live.slice(1).map(row).join('')}</div></section>` : ''}
       ${cont.length ? `<section class="sec"><h2 class="h-sec">Sambung tonton</h2><div class="strip">${cont.map(tile).join('')}</div></section>` : ''}
       <section class="sec"><div class="sec-head"><h2 class="h-sec">Kuliah terbaru</h2><a class="more" href="#penuh">Lihat semua</a></div><div class="list">${latest.map(row).join('')}</div></section>
-      ${cl.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Klip pendek</h2><a class="more" href="#klip">Lihat semua</a></div><div class="strip">${cl.map(tile).join('')}</div></section>` : ''}
+      ${cl.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Klip Pendek</h2><a class="more" href="#klip">Lihat semua</a></div><div class="strip">${cl.map(tile).join('')}</div></section>` : ''}
       ${ser.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Siri kuliah</h2><a class="more" href="#playlist">Semua playlist</a></div><div class="grid2">${ser.map(seriesCard).join('')}</div></section>` : ''}
       ${updatedLine()}
     </div>`;
@@ -185,7 +185,7 @@
   function parseRaw(raw) {
     let t = String(raw || '').replace(/\s+HD\s*1080p\s*$/i, '').replace(/^[\u{1F534}⭕\s]+/u, '').trim();
     let m;
-    while ((m = t.match(/^\(([^)]{1,20})\)\s*/))) t = t.slice(m[0].length);
+    while ((m = t.match(/^\(+([^()]{1,20})\)+\s*/))) t = t.slice(m[0].length);
     let date = null;
     if ((m = t.match(/^(\d{1,2})-(\d{1,2})-(\d{4})(?!\d)\s*/))) {
       const d = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
@@ -210,6 +210,10 @@
     const isLiveTitle = (t) => /\u{1F534}|\blive\b/iu.test(t || '');
     for (const v of S.videos) if (v.ch === 'full' && !liveIds.has(v.id) && !isLiveTitle(v.title)) map.set(v.id, v);
     for (const x of extra) {
+      if (isLiveTitle(x.t) && !liveIds.has(x.id)) {
+        const p = parseRaw(x.t);
+        S.liveArc.push({ id: x.id, ch: 'full', live: 'recorded', title: p.title, speaker: p.speaker, topic: p.topic, date: p.date, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: p.date ? p.date + 'T12:00:00+08:00' : null, fromPl: true });
+      }
       if (map.has(x.id) || liveIds.has(x.id) || isLiveTitle(x.t)) continue;
       // klip pendek (bawah 10 minit) ada dalam tab Klip, bukan kuliah penuh
       if (x.d && x.d < MIN_FULL && !KEEP_SHORT.test(x.t)) continue;
@@ -220,7 +224,7 @@
     // satukan nama penceramah yang sama (contoh "SS Prof Dato Dr MAZA" dan "Prof Dato' Dr MAZA")
     for (const v of list) if (v.speaker && !v.speakerKey) v.speakerKey = normSp(v.speaker);
     S.penuh = list;
-    S.penuhById = new Map(list.map((v) => [v.id, v]));
+    S.penuhById = new Map([...list, ...S.liveArc].map((v) => [v.id, v]));
     return list;
   }
 
@@ -381,26 +385,57 @@
     </div>`;
   }
 
+  const searchBox = (id, val, ph, label) => `<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="${id}" type="search" placeholder="${ph}" value="${esc(val)}" autocomplete="off" aria-label="${label}"></label>`;
+  const matchQ = (v, q) => !q || `${v.title} ${v.speaker || ''} ${v.series || ''}`.toLowerCase().includes(q);
+
   function pageKlip() {
     const list = clips();
     const sp = speakers(list);
     const f = S.klipFilter;
-    const shown = list.filter((v) => f === 'semua' || (f === 'lain' ? !v.speakerKey : v.speakerKey === f));
     const chip = (key, label) => `<button type="button" class="chip" data-act="klip-filter" data-key="${esc(key)}" aria-pressed="${f === key}">${esc(label)}</button>`;
     return `<div class="stack">
-      <h1 class="h-page">Klip pendek</h1>
+      <h1 class="h-page">Klip Pendek</h1>
+      ${searchBox('klip-q', S.klipQ, 'Cari tajuk atau penceramah', 'Cari klip')}
       <div class="chips" role="group" aria-label="Penapis klip">${chip('semua', 'Semua')}${sp.map((s) => chip(s.key, s.name)).join('')}${list.some((v) => !v.speakerKey) ? chip('lain', 'Lain-lain') : ''}</div>
-      ${shown.length ? `<div class="list">${shown.map(row).join('')}</div>` : '<p class="empty">Tiada klip.</p>'}
+      <div id="klip-results">${klipResults()}</div>
       ${updatedLine()}
     </div>`;
   }
+  function klipResults() {
+    const q = S.klipQ.trim().toLowerCase();
+    const f = S.klipFilter;
+    const shown = clips().filter((v) => matchQ(v, q) && (f === 'semua' || (f === 'lain' ? !v.speakerKey : v.speakerKey === f)));
+    return shown.length ? `${q ? `<p class="muted">${shown.length} klip</p>` : ''}<div class="list"${q ? ' style="margin-top:10px"' : ''}>${shown.map(row).join('')}</div>` : `<p class="empty">${q ? 'Tiada klip sepadan.' : 'Tiada klip.'}</p>`;
+  }
+
+  // Senarai siaran live untuk carian: jadual akan datang + rakaman live (RSS) + rakaman live dalam playlist.
+  function liveResults() {
+    const q = S.liveQ.trim().toLowerCase();
+    const up = upcoming();
+    if (!q) {
+      const rec = S.videos.filter((v) => v.live === 'recorded').slice(0, 10);
+      return `<section class="sec"><h2 class="h-sec">Akan datang</h2>
+        ${up.length ? `<div class="list">${up.map(eventRow).join('')}</div><p class="muted">Tekan ikon kalendar untuk peringatan di telefon.</p>` : '<p class="muted">Tiada jadual live diumumkan buat masa ini.</p>'}</section>
+      ${rec.length ? `<section class="sec"><h2 class="h-sec">Rakaman live terkini</h2><div class="list">${rec.map(row).join('')}</div></section>` : ''}`;
+    }
+    const seen = new Set();
+    const rec = [...S.videos.filter((v) => v.live === 'recorded' || v.live === 'live'), ...S.liveArc]
+      .filter((v) => !seen.has(v.id) && seen.add(v.id) && matchQ(v, q));
+    const upQ = up.filter((v) => matchQ(v, q));
+    if (!upQ.length && !rec.length) return '<p class="empty">Tiada siaran live sepadan.</p>';
+    return (upQ.length ? `<section class="sec"><h2 class="h-sec">Akan datang</h2><div class="list">${upQ.map(eventRow).join('')}</div></section>` : '') +
+      (rec.length ? `<section class="sec"><h2 class="h-sec">Rakaman live</h2><p class="muted">${rec.length} siaran</p><div class="list" style="margin-top:10px">${rec.map(row).join('')}</div></section>` : '');
+  }
+  function liveSearch() { const box = document.getElementById('live-results'); if (box) box.innerHTML = liveResults(); }
 
   function pageLive() {
     const live = liveNow();
     const up = upcoming();
-    const rec = S.videos.filter((v) => v.live === 'recorded').slice(0, 10);
+    if (!S.penuh) loadPenuh().then(() => { if (current() === 'live' && S.liveQ) liveSearch(); }).catch(() => {});
     return `<div class="stack">
       <h1 class="h-page">Live</h1>
+      ${searchBox('live-q', S.liveQ, 'Cari siaran live atau penceramah', 'Cari siaran live')}
       ${live.length ? `<section class="sec"><div class="player-wrap live-wrap"><div id="yt"></div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${badge(live[0])}</div>
         <h2 class="watch-title">${esc(ttl(live[0]))}</h2>
@@ -412,9 +447,7 @@
         </div>${live.length > 1 ? `<div class="list">${live.slice(1).map(row).join('')}</div>` : ''}</section>` : S.liveChecking ? '<p class="note" style="margin:0">Menyemak siaran langsung…</p>' : `
         <div class="note"><p style="margin:0 0 10px">Tiada siaran langsung sekarang. Bila PROmediaTAJDID mula live, siaran akan terus dimainkan di sini.</p>
         <a class="btn" href="https://www.youtube.com/channel/${esc(S.data?.channels?.find((c) => c.key === 'full')?.id || '')}/live" target="_blank" rel="noopener"><span class="badge" style="padding:2px 6px"><span class="dot"></span>LIVE</span>Semak di YouTube</a></div>`}
-      <section class="sec"><h2 class="h-sec">Akan datang</h2>
-        ${up.length ? `<div class="list">${up.map(eventRow).join('')}</div><p class="muted">Tekan ikon kalendar untuk peringatan di telefon.</p>` : '<p class="muted">Tiada jadual live diumumkan buat masa ini.</p>'}</section>
-      ${rec.length ? `<section class="sec"><h2 class="h-sec">Rakaman live terkini</h2><div class="list">${rec.map(row).join('')}</div></section>` : ''}
+      <div id="live-results">${liveResults()}</div>
       ${updatedLine()}
     </div>`;
   }
@@ -563,6 +596,8 @@
   });
   view.addEventListener('input', (e) => {
     if (e.target.id === 'zon-q') { Solat.zoneList(e.target.value); return; }
+    if (e.target.id === 'klip-q') { S.klipQ = e.target.value; document.getElementById('klip-results').innerHTML = klipResults(); return; }
+    if (e.target.id === 'live-q') { S.liveQ = e.target.value; liveSearch(); return; }
     if (e.target.id === 'pl-q') { S.plQ = e.target.value; document.getElementById('pl-results').innerHTML = plResults(); return; }
     if (e.target.id !== 'lib-q') return;
     S.lib.q = e.target.value; S.lib.shown = 60;
@@ -655,7 +690,8 @@
     if (document.hidden) return;
     await load();
     const r = current();
-    if (r === 'utama' || r === 'live' || r === 'klip') render();
+    // jangan ganggu pengguna yang sedang menaip dalam kotak carian
+    if ((r === 'utama' || r === 'live' || r === 'klip') && document.activeElement?.type !== 'search') render();
   }, 5 * 60 * 1000);
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

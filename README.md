@@ -14,9 +14,9 @@ Video baru masuk ke dalam app dengan sendiri, tanpa perlu dikemas kini secara ma
 | **Utama** | Kad waktu solat (zon JAKIM, kiraan masa ke waktu seterusnya, Imsak/Syuruk/Dhuha, tukar zon atau guna lokasi), banner live, Sambung tonton, kuliah terbaru, klip pendek dan siri kuliah |
 | **Live** (tambahan) | Bila channel sedang live, siaran terus dimainkan dalam tab Live dan butang merah **LIVE** muncul di bar atas |
 | **Penuh** | Dua sub-tab. **Semua Kuliah**: video terbaru (RSS) + semua video dalam playlist channel, tanpa siaran live (ada dalam tab Live) dan tanpa klip pendek bawah 10 minit (ada dalam tab Klip), kecuali siri Nama-Nama Allah Yang Indah, dengan carian, penapis penceramah dan Disimpan. **Playlist**: semua playlist channel; buka playlist untuk main berturut-turut dalam app |
-| **Klip** | Semua video dari channel Short Video (senarai sama gaya dengan Penuh), boleh ditapis ikut penceramah |
+| **Klip** | Semua video dari channel Short Video (senarai sama gaya dengan Penuh), dengan carian dan penapis penceramah |
 | **Donate** | Butang sumbangan ke toyyibpay.com/bersamadakwahsunnah |
-| **Live** | Siaran yang sedang berlangsung, jadual live akan datang (dengan butang tambah ke Kalendar Google) dan rakaman live terkini |
+| **Live** | Carian siaran live (termasuk rakaman live lama dalam playlist), siaran yang sedang berlangsung, jadual live akan datang (dengan butang tambah ke Kalendar Google) dan rakaman live terkini |
 | **Tonton** | Player YouTube rasmi, butang Simpan, kongsi ke WhatsApp dan Buka di YouTube, serta senarai kuliah lain dalam siri yang sama |
 
 App menyusun video secara automatik berdasarkan **format tajuk** yang sudah digunakan:
