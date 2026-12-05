@@ -36,8 +36,21 @@ async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id }) {
   console.log(`Notifikasi ${tag}: ${headMs} · ${bodyMs.slice(0, 60)}`);
 }
 
+// --check: sahkan kunci API tanpa menghantar kepada sesiapa (tag pt_check tiada pada mana-mana pengguna).
+async function check() {
+  const res = await fetch('https://api.onesignal.com/notifications?c=push', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Key ${KEY}` },
+    body: JSON.stringify({ app_id: APP_ID, target_channel: 'push', filters: [{ field: 'tag', key: 'pt_check', relation: '=', value: '1' }], contents: { en: 'check' } })
+  });
+  const txt = await res.text();
+  console.log(`Semakan OneSignal: HTTP ${res.status} ${txt.slice(0, 200)}`);
+  if (res.status === 401 || res.status === 403) process.exitCode = 1;
+}
+
 async function main() {
   if (!KEY) { console.log('Tiada ONESIGNAL_API_KEY, langkau notifikasi.'); return; }
+  if (process.argv.includes('--check')) return check();
   let before;
   try { before = JSON.parse(execFileSync('git', ['show', 'HEAD:data/videos.json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 })); } catch { console.log('Tiada versi lama, langkau.'); return; }
   const after = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'videos.json'), 'utf8'));

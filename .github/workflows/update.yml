@@ -11,6 +11,10 @@ on:
         description: 'Tarik SEMUA video lama (perlu secret YT_API_KEY)'
         type: boolean
         default: false
+      cek_notifikasi:
+        description: 'Sahkan kunci OneSignal (tiada notifikasi dihantar)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,7 +46,7 @@ jobs:
       - name: Hantar notifikasi video & siaran live baru
         env:
           ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
-        run: node scripts/notify.mjs
+        run: node scripts/notify.mjs ${{ inputs.cek_notifikasi && '--check' || '' }}
 
       - name: Tarik playlist channel
         run: node scripts/update-playlists.mjs
