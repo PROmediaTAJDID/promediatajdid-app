@@ -1,5 +1,5 @@
 // Service worker: app boleh dibuka walaupun internet lemah. Video tetap perlukan internet.
-const CACHE = 'pt-shell-v14';
+const CACHE = 'pt-shell-v15';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './solat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr.png'];
 
 self.addEventListener('install', (e) => {

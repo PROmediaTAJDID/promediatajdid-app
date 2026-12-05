@@ -204,7 +204,12 @@
   async function loadPenuh() {
     if (S.penuh) return S.penuh;
     let extra = [];
-    try { const r = await fetch('data/penuh.json', { cache: 'no-cache' }); if (r.ok) extra = await r.json(); } catch { /* guna RSS sahaja */ }
+    // semua.json = tab Videos channel (semua video biasa); penuh.json = video dalam playlist
+    const [a, b] = await Promise.all([
+      fetch('data/semua.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('data/penuh.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    ]);
+    extra = [...(a?.videos || []), ...(b || [])];
     const map = new Map();
     // Siaran live (sedang/akan datang/rakaman live) ada dalam tab Live, jadi tidak dimasukkan di sini.
     const liveIds = new Set(S.videos.filter((v) => v.live && v.live !== 'none').map((v) => v.id));
@@ -219,7 +224,8 @@
       // klip pendek (bawah 10 minit) ada dalam tab Klip, bukan kuliah penuh
       if (x.d && x.d < MIN_FULL && !KEEP_SHORT.test(x.t)) continue;
       const p = parseRaw(x.t);
-      map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, date: p.date, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: p.date ? p.date + 'T12:00:00+08:00' : null, fromPl: true });
+      const dt = p.date || x.a || null;
+      map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, date: dt, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: dt ? dt + 'T12:00:00+08:00' : null, fromPl: true });
     }
     const list = [...map.values()].sort((a, b) => (b.date || (b.published || '').slice(0, 10) || '0').localeCompare(a.date || (a.published || '').slice(0, 10) || '0'));
     // satukan nama penceramah yang sama (contoh "SS Prof Dato Dr MAZA" dan "Prof Dato' Dr MAZA")

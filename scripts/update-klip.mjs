@@ -1,5 +1,6 @@
 // Tarik SEMUA video dan Shorts dari channel PROmediaTAJDID Short Video, simpan ke data/klip.json,
-// dan SEMUA rakaman live (tab Live) channel utama ke data/live.json.
+// SEMUA rakaman live (tab Live) channel utama ke data/live.json,
+// dan SEMUA video biasa (tab Videos) channel utama ke data/semua.json (untuk tab Penuh).
 // RSS YouTube hanya beri 15 video terbaru, jadi tab Klip perlukan senarai penuh ini untuk carian.
 // Tidak perlu kunci API (baca halaman awam YouTube).
 //
@@ -16,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'data', 'klip.json');
 const OUT_LIVE = path.join(ROOT, 'data', 'live.json');
+const OUT_ALL = path.join(ROOT, 'data', 'semua.json');
 const CONFIG = JSON.parse(await fs.readFile(path.join(ROOT, 'config', 'channels.json'), 'utf8'));
 const FORCE = process.argv.includes('--force');
 const MAX_PAGES = 400;
@@ -200,7 +202,24 @@ async function mainLive() {
   console.log(`Disimpan: ${list.length} rakaman live.`);
 }
 
+// Semua video biasa (bukan live) dari tab /videos channel utama.
+async function mainVideos() {
+  let old = null;
+  try { old = JSON.parse(await fs.readFile(OUT_ALL, 'utf8')); } catch { /* baru */ }
+  if (old && !FORCE && new Date().getUTCMinutes() >= 10) return;
+  const ch = CONFIG.channels.find((c) => c.key === 'full');
+  await sleep(400);
+  const list = (await retry(() => allItems(`https://www.youtube.com/channel/${ch.id}/videos`)))
+    .filter((x) => x.kind === 'video' && x.l.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO').map((x) => videoItem(x.l, Date.now())).filter((v) => v && v.d);
+  if (!list.length) throw new Error('tiada video dijumpai');
+  const sig = (l) => JSON.stringify((l || []).map((v) => [v.id, v.t, v.d]));
+  if (old && sig(old.videos) === sig(list)) { console.log(`Tiada perubahan video penuh (${list.length}).`); return; }
+  await fs.writeFile(OUT_ALL, JSON.stringify({ updated: new Date().toISOString(), videos: list }).replace(/},{"id"/g, '},\n{"id"') + '\n');
+  console.log(`Disimpan: ${list.length} video channel utama.`);
+}
+
 main().catch((err) => {
   // Jangan gagalkan workflow: data lama kekal digunakan.
   console.error(`Amaran klip: ${err.message}`);
-}).then(() => mainLive()).catch((err) => console.error(`Amaran live: ${err.message}`));
+}).then(() => mainLive()).catch((err) => console.error(`Amaran live: ${err.message}`))
+  .then(() => mainVideos()).catch((err) => console.error(`Amaran video: ${err.message}`));
