@@ -1,0 +1,26 @@
+{
+  "timezone": "Asia/Kuala_Lumpur",
+  "channels": [
+    {
+      "key": "full",
+      "id": "UCaaDiya_nMkD31_ssjV8mcQ",
+      "name": "PROmediaTAJDID",
+      "handle": "@PROmediaTAJDIDofficial"
+    },
+    {
+      "key": "short",
+      "id": "UCfHC8HOnBAmA2rqqd25DB5Q",
+      "name": "PROmediaTAJDID Short Video",
+      "handle": "@PROmediaTAJDIDshortVIDEO"
+    }
+  ],
+  "speakerAliases": {
+    "prof dr rozaimi": "prof dr rozaimi ramle",
+    "dr maza": "prof dato dr maza",
+    "prof dr maza": "prof dato dr maza"
+  },
+  "speakerNames": {
+    "prof dato dr maza": "Prof Dato' Dr MAZA",
+    "prof dr rozaimi ramle": "Prof Dr Rozaimi Ramle"
+  }
+}

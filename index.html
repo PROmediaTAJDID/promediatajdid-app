@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PROmediaTAJDID</title>
+  <meta name="description" content="Kuliah live dan rakaman PROmediaTAJDID — Media of Sunnah.">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#utama" aria-label="PROmediaTAJDID, ke Utama">
+      <img src="icons/logo.png" alt="PROmediaTAJDID" width="87" height="50">
+      <span class="brand-tag">MEDIA OF<br>SUNNAH</span>
+    </a>
+    <a class="icon-btn" href="#live" aria-label="Jadual live">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+    </a>
+  </header>
+
+  <main id="view" tabindex="-1">
+    <p class="loading">Memuatkan kuliah…</p>
+  </main>
+
+  <nav class="tabs" aria-label="Menu utama">
+    <a href="#utama" data-tab="utama">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Utama
+    </a>
+    <a href="#pustaka" data-tab="pustaka">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16.5 5 3.5 1-3 14-3.5-1z"/></svg>Pustaka
+    </a>
+    <a href="#klip" data-tab="klip">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Klip
+    </a>
+    <a href="#live" data-tab="live">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Live
+    </a>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
