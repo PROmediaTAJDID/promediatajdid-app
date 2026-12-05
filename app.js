@@ -366,7 +366,16 @@
         <div class="donate-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></div>
         <h1 class="h-page">Bersama Dakwah Sunnah</h1>
         <p>Sumbangan anda membantu PROmediaTAJDID terus menyiarkan kuliah secara langsung dan merakam ilmu untuk dikongsi bersama umat.</p>
-        <a class="btn donate-btn" href="${DONATE_URL}" target="_blank" rel="noopener">Sumbang sekarang</a>
+      </section>
+      <section class="donate">
+        <h2 class="h-sec" style="margin:0">Imbas kod QR</h2>
+        <img class="donate-qr" src="icons/donate-qr.png" width="642" height="700" alt="Kod QR sumbangan kepada Pertubuhan PROmediaTAJDID">
+        <p>Imbas kod QR ini menggunakan aplikasi bank anda. Jika anda membuka app ini di telefon yang sama, simpan gambar QR dahulu, kemudian muat naik dalam aplikasi bank.</p>
+        <a class="btn ghost donate-btn" href="icons/donate-qr.png" download="QR-Sumbangan-PROmediaTAJDID.png"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Simpan gambar QR</a>
+      </section>
+      <section class="donate">
+        <h2 class="h-sec" style="margin:0">Atau sumbang dalam talian</h2>
+        <a class="btn donate-btn" href="${DONATE_URL}" target="_blank" rel="noopener">Sumbang melalui toyyibPay</a>
         <p class="muted" style="margin:0">Anda akan dibawa ke halaman sumbangan rasmi di toyyibPay untuk melengkapkan pembayaran.</p>
       </section>
       <p class="foot">${esc(DONATE_URL.replace('https://', ''))}</p>
