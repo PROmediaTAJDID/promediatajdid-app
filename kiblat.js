@@ -145,11 +145,14 @@ window.Kiblat = (() => {
       try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* simpanan penuh */ }
       if ($('kb-loc')) $('kb-loc').textContent = L('Lokasi dikesan sekarang', 'Location found just now');
       refresh();
-    }, () => {
+    }, (err) => {
+      const why = err && err.code === 1
+        ? L('Akses lokasi tidak dibenarkan', 'Location access denied')
+        : L('Lokasi tidak dapat dikesan (pastikan lokasi telefon dihidupkan)', 'Could not get location (make sure location is turned on)');
       if ($('kb-loc')) $('kb-loc').textContent = saved()
-        ? L('Lokasi baru tidak dapat dikesan: menggunakan lokasi terakhir.', 'Could not get a new location: using the last one.')
-        : L('Akses lokasi tidak dibenarkan: menggunakan anggaran Kuala Lumpur.', 'Location access denied: using Kuala Lumpur as an estimate.');
-    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: force ? 0 : 6 * 3600 * 1000 });
+        ? why + L(': menggunakan lokasi terakhir.', ': using the last known location.')
+        : why + L(': menggunakan anggaran Kuala Lumpur.', ': using Kuala Lumpur as an estimate.');
+    }, { enableHighAccuracy: false, timeout: 20000, maximumAge: force ? 0 : 6 * 3600 * 1000 });
   }
 
   function after(r) {
