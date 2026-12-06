@@ -13,7 +13,7 @@ window.Zikir = (() => {
   // Zikir pagi: selepas Subuh hingga sebelum Asar; zikir petang: selepas Asar hingga malam.
   const auto = () => { const h = hourMY(); return h >= 4 && h < 16 ? 'pagi' : 'petang'; };
   const MODES = ['pagi', 'petang'];
-  const name = (m) => (m === 'pagi' ? L('Zikir pagi', 'Morning adhkar') : L('Zikir petang', 'Evening adhkar'));
+  const name = (m) => (m === 'pagi' ? L('Zikir pagi', 'Morning Adhkar') : L('Zikir petang', 'Evening Adhkar'));
 
   const items = (m) => DATA.filter((x) => x.w === 'both' || x.w === m);
   const f = (x, k, m) => (x[k] && typeof x[k] === 'object' ? x[k][m] : x[k]);
@@ -95,7 +95,7 @@ window.Zikir = (() => {
     return `<a class="zk-home${all ? ' all' : ''}" href="#zikir/${m}">
       <span class="zk-ic">${m === 'pagi' ? SUN : MOON}</span>
       <span class="zk-hb"><span class="zk-ht">${L('Zikir Pagi &amp; Petang', 'Morning &amp; Evening Adhkar')}</span>
-        <span class="zk-hs">${all ? L(`${name(m)} selesai hari ini`, `${name(m)} completed today`) : d ? L(`${name(m)} · ${d}/${n} selesai`, `${name(m)} · ${d}/${n} done`) : L(`Masa untuk ${name(m).toLowerCase()} · ${n} bacaan`, `Time for ${name(m).toLowerCase()} · ${n} readings`)}</span>
+        <span class="zk-hs">${all ? L(`${name(m)} selesai hari ini`, `${name(m)} completed today`) : d ? L(`${name(m)} · ${d}/${n} selesai`, `${name(m)} · ${d}/${n} done`) : L(`Masa untuk ${name(m).toLowerCase()} · ${n} bacaan`, `Time for ${name(m)} · ${n} readings`)}</span>
         <span class="zk-bar"><i style="width:${Math.round(d / n * 100)}%"></i></span></span>
       <span class="zk-go">${all ? CHECK : CHEV}</span></a>`;
   }
@@ -144,21 +144,9 @@ window.Zikir = (() => {
 
   // ---------- bacaan: satu bacaan sehalaman ----------
   const F = { m: null, i: 0, opts: false };
+  const RING = 2 * Math.PI * 44;
   function counter(k, n) {
-    const left = n - k, done = left <= 0;
-    let marks;
-    if (n <= 12) { // biji tasbih kecil mengelilingi butang
-      marks = Array.from({ length: n }, (_, j) => {
-        const a = (j / n) * 2 * Math.PI - Math.PI / 2;
-        return `<circle cx="${(60 + 50 * Math.cos(a)).toFixed(1)}" cy="${(60 + 50 * Math.sin(a)).toFixed(1)}" r="${n > 8 ? 4.5 : 6}" class="${j < k ? 'on' : ''}"/>`;
-      }).join('');
-    } else {
-      const C = 2 * Math.PI * 50;
-      marks = `<circle cx="60" cy="60" r="50" class="zk-cbg"/><circle cx="60" cy="60" r="50" class="zk-cfg" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C * (1 - k / n)).toFixed(1)}" transform="rotate(-90 60 60)"/>`;
-    }
-    return `<button type="button" class="zk-counter${done ? ' done' : ''}" data-zk="tap" aria-label="${L('Kira', 'Count')}">
-      <svg viewBox="0 0 120 120" aria-hidden="true">${marks}</svg>
-      <span>${done ? CHECK + `<small>${L('Selesai', 'Done')}</small>` : `<b>${left}</b><small>${L('lagi', 'left')}</small>`}</span></button>`;
+    return `<button type="button" class="zk-ring${k >= n ? ' done' : ''}" data-zk="tap" aria-label="${L('Kira', 'Count')}"><svg class="zk-rsvg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="zk-rbg"/><circle cx="50" cy="50" r="44" class="zk-rfg" style="stroke-dasharray:${RING};stroke-dashoffset:${RING * (1 - Math.min(1, k / n))}"/></svg><span><b>${k}</b><small>/${n}</small></span></button>`;
   }
   function reader() {
     const m = F.m, all = items(m), c = counts(m), p = pref();
@@ -198,7 +186,7 @@ window.Zikir = (() => {
       <div class="zk-finb"><span class="zk-tick">${CHECK}</span>
         <p class="zk-ar" dir="rtl" lang="ar">الْحَمْدُ لِلَّهِ</p>
         <h2>${L('Selesai', 'Completed')}</h2>
-        <p class="muted">${L(`${items(m).length} bacaan ${name(m).toLowerCase()} telah dibaca hari ini.`, `${items(m).length} ${name(m).toLowerCase()} readings completed today.`)}</p>
+        <p class="muted">${L(`${items(m).length} bacaan ${name(m).toLowerCase()} telah dibaca hari ini.`, `${items(m).length} ${name(m)} readings completed today.`)}</p>
         ${streakBox()}
         <a class="zk-go-btn" href="#utama">${L('Kembali ke Utama', 'Back to Home')}</a>
         <a class="zk-sec" href="#zikir/${other}">${name(other)}</a>
@@ -262,7 +250,7 @@ window.Zikir = (() => {
       const x = all[F.i];
       if (!x || (counts(F.m)[x.id] || 0) >= x.n) return;
       const k = inc(F.m, x);
-      const old = document.querySelector('.zk-counter');
+      const old = document.querySelector('.zk-ring');
       if (old) old.outerHTML = counter(k, x.n);
       if (k >= x.n) {
         document.querySelector('.zk-fcard')?.classList.add('done');
