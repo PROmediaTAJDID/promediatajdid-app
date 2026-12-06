@@ -678,7 +678,30 @@
   }
   // Jawapan dari app v3 (contohnya keputusan kebenaran notifikasi).
   let permWait = null, lastPerm = null;
+  // ---------- tema cerah / gelap (Tetapan > Paparan) ----------
+  const themePref = () => store.get('theme', 'auto');
+  const DARK_MQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function sysDark() {
+    try { return typeof window.PTNative?.systemDark === 'function' ? !!window.PTNative.systemDark() : !!DARK_MQ?.matches; } catch { return false; }
+  }
+  // Warna bar status telefon (app Android) ikut tema; mod zikir sentiasa gelap.
+  function syncBars() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const focus = document.body.classList.contains('zk-on');
+    const c = focus ? '#0E0E0E' : dark ? '#141414' : '#FFFFFF';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
+    try { window.PTNative?.setBars?.(c, !focus && !dark); } catch { /* app versi lama */ }
+  }
+  function applyTheme() {
+    const t = themePref();
+    document.documentElement.dataset.theme = t === 'dark' || (t === 'auto' && sysDark()) ? 'dark' : 'light';
+    syncBars();
+  }
+  DARK_MQ?.addEventListener?.('change', () => { if (themePref() === 'auto') applyTheme(); });
+  applyTheme();
+
   window.PTNativeCb = (name, val) => {
+    if (name === 'sysdark') { if (themePref() === 'auto') applyTheme(); return; }
     if (name !== 'perm') return;
     if (permWait) { permWait(val); permWait = null; }
     if (lastPerm !== null && val !== lastPerm && current() === 'tetapan') render();
@@ -829,6 +852,8 @@
       <h1 class="h-page">Tetapan</h1>
       <section class="set-card"><h2 class="h-sec">Bahasa</h2>
         ${seg('lang', window.I18N?.lang || 'ms', [['ms', 'Bahasa Melayu'], ['en', 'English']], 'Bahasa')}</section>
+      <section class="set-card"><h2 class="h-sec">Paparan</h2>
+        ${seg('theme', themePref(), [['auto', 'Ikut telefon'], ['light', 'Cerah'], ['dark', 'Gelap']], 'Paparan')}</section>
       <section class="set-card"><h2 class="h-sec">Notifikasi waktu solat</h2>
         ${sw('solat', p.solat, 'Notifikasi waktu solat', 'Beritahu setiap kali masuk waktu solat')}
         ${p.solat && AZAN_READY ? `<div class="set-sub"><p class="set-label">Gaya notifikasi</p>
@@ -929,6 +954,7 @@
     else html = pageUtama();
     view.innerHTML = html;
     window.Zikir?.after(r);
+    syncBars();
     if (slide) { view.classList.remove('from-right', 'from-left'); void view.offsetWidth; view.classList.add(slide); }
     const nav = view.querySelector('.subtabs');
     if (nav && sub !== undefined) {
@@ -972,6 +998,7 @@
       if (NJS) { window.PTSync(prefs(), l); window.I18N?.set(l); }
       else if (NATIVE) { window.PTSync(prefs(), l); setTimeout(() => window.I18N?.set(l), 600); } else window.I18N?.set(l);
     }
+    else if (act === 'theme') { store.set('theme', b.dataset.v); applyTheme(); const y = window.scrollY; render(); window.scrollTo(0, y); }
     else if (act === 'solat-style') setPref('solatStyle', b.dataset.v);
     else if (act === 'muazzin') setPref('muazzin', b.dataset.v);
     else if (act === 'azan-type') setPref('azanType', b.dataset.v);

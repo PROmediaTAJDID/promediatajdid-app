@@ -6,6 +6,17 @@
   <title>PROmediaTAJDID</title>
   <meta name="description" content="Kuliah live dan rakaman PROmediaTAJDID — Media of Sunnah.">
   <meta name="theme-color" content="#FFFFFF">
+  <script>
+    // Tema (Tetapan > Paparan) dipasang sebelum halaman dilukis supaya tiada kelipan putih.
+    (function () {
+      var t = 'auto', sys = false;
+      try { t = JSON.parse(localStorage.getItem('pt.theme')) || 'auto'; } catch (e) {}
+      try { sys = window.PTNative && typeof PTNative.systemDark === 'function' ? PTNative.systemDark() : matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+      var dark = t === 'dark' || (t === 'auto' && sys);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#141414' : '#FFFFFF');
+    })();
+  </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -13,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-  <link rel="stylesheet" href="styles.css?v=29">
+  <link rel="stylesheet" href="styles.css?v=30">
   <script>
     // Jika telefon membuka app dalam mod "Desktop site" (lebar ~980px), besarkan semula supaya saiz betul.
     (function () {
@@ -63,9 +74,9 @@
     </a>
   </nav>
 
-  <script src="i18n.js?v=29"></script>
-  <script src="solat.js?v=29"></script>
-  <script src="zikir.js?v=29"></script>
-  <script src="app.js?v=29"></script>
+  <script src="i18n.js?v=30"></script>
+  <script src="solat.js?v=30"></script>
+  <script src="zikir.js?v=30"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>
