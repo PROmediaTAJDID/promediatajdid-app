@@ -875,12 +875,26 @@
         ${sw('live', p.live, 'Siaran langsung baru', 'Beritahu bila siaran langsung baru dijadualkan atau bermula')}
       </section>
       ${permNote}
+      <section class="set-card"><h2 class="h-sec">Ikuti kami</h2>
+        <div class="follow">${FOLLOW.map((f) => `<a class="follow-row" href="${f.url}" target="_blank" rel="noopener">
+          <span class="follow-ic" style="background:${f.bg}">${f.icon}</span>
+          <span class="follow-tx"><b>${f.name}</b><small>${f.sub}</small></span>
+          <svg class="follow-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`).join('')}</div>
+      </section>
       <footer class="set-foot">
         <p class="copy">© ${new Date().getFullYear()} PROmediaTAJDID</p>
         <p>Seliaan penuh <a href="mailto:lokman@promediatajdid.tv">lokman@promediatajdid.tv</a></p>
       </footer>
     </div>`;
   }
+  const FOLLOW = [
+    { name: 'WhatsApp Channel', sub: 'Dapatkan update terkini terus di WhatsApp', url: 'https://whatsapp.com/channel/0029Va69vTOJf05aBcwZuN3k', bg: '#25D366',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.2 21.8l4.9-1.3A9.8 9.8 0 1 0 12 2.2zm5.7 13.9c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3.1s.8-2.2 1.1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.1.1.3 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.2.5.2.6.4.1.1.1.7-.1 1.4z"/></svg>' },
+    { name: 'Facebook', sub: 'PROmediaTAJDID', url: 'https://www.facebook.com/promediatajdid3', bg: '#1877F2',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13.4 21v-7.6H16l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.7v3h2.6V21z"/></svg>' },
+    { name: 'TikTok', sub: '@promediatajdidofficial', url: 'https://www.tiktok.com/@promediatajdidofficial', bg: '#000000',
+      icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.6 3h-3.1v12.3a2.7 2.7 0 1 1-2.7-2.7c.3 0 .6 0 .8.1V9.5a5.9 5.9 0 1 0 5 5.8V9.1a7.6 7.6 0 0 0 4.4 1.4V7.4a4.5 4.5 0 0 1-4.4-4.4z"/></svg>' },
+  ];
   async function setPref(k, v) {
     const p = { ...prefs(), [k]: v };
     await savePrefs(p);

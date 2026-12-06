@@ -53,7 +53,7 @@ window.I18N = (() => {
     'Imbas kod QR ini menggunakan aplikasi bank anda. Jika anda membuka app ini di telefon yang sama, simpan gambar QR dahulu, kemudian muat naik dalam aplikasi bank.': 'Scan this QR code with your banking app. If you are using this app on the same phone, save the QR image first, then upload it in your banking app.',
     // Tetapan
     'Bahasa': 'Language', 'Bahasa Melayu': 'Bahasa Melayu', 'English': 'English',
-    'Paparan': 'Display', 'Ikut telefon': 'System', 'Cerah': 'Light', 'Gelap': 'Dark',
+    'Paparan': 'Display', 'Ikuti kami': 'Follow us', 'Dapatkan update terkini terus di WhatsApp': 'Get the latest updates on WhatsApp', 'Ikut telefon': 'System', 'Cerah': 'Light', 'Gelap': 'Dark',
     'Azan tetap berbunyi walaupun app ditutup.': 'The azan plays even when the app is closed.',
     'Widget waktu solat': 'Prayer times widget',
     'Buka tetapan notifikasi': 'Open notification settings',
