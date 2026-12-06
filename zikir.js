@@ -39,12 +39,12 @@ window.Zikir = (() => {
   // ---------- butang di tab Utama ----------
   function homeCard() {
     const m = auto(), n = items(m).length, d = doneCount(m), all = d >= n;
-    return `<section class="sec"><a class="zk-home${all ? ' all' : ''}" href="#zikir/${m}">
+    return `<a class="zk-home${all ? ' all' : ''}" href="#zikir/${m}">
       <span class="zk-ic">${m === 'pagi' ? SUN : MOON}</span>
       <span class="zk-hb"><span class="zk-ht">${L('Zikir Pagi &amp; Petang', 'Morning &amp; Evening Adhkar')}</span>
         <span class="zk-hs">${all ? L(`${name(m)} selesai hari ini`, `${name(m)} completed today`) : d ? L(`${name(m)} · ${d}/${n} selesai`, `${name(m)} · ${d}/${n} done`) : L(`Masa untuk ${name(m).toLowerCase()} · ${n} bacaan`, `Time for ${name(m).toLowerCase()} · ${n} readings`)}</span>
         <span class="zk-bar"><i style="width:${Math.round(d / n * 100)}%"></i></span></span>
-      <span class="zk-go">${all ? CHECK : CHEV}</span></a></section>`;
+      <span class="zk-go">${all ? CHECK : CHEV}</span></a>`;
   }
 
   // ---------- senarai bacaan ----------

@@ -202,7 +202,7 @@
       <section class="sec"><div class="sec-head"><h2 class="h-sec">Kuliah terbaru</h2><a class="more" href="#penuh">Lihat semua</a></div><div class="list">${latest.map(row).join('')}</div></section>
       ${cl.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Klip Pendek</h2><a class="more" href="#klip">Lihat semua</a></div><div class="strip">${cl.map(tile).join('')}</div></section>` : ''}
       ${ser.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Siri kuliah</h2><a class="more" href="#playlist">Semua playlist</a></div><div class="grid2">${ser.map(seriesCard).join('')}</div></section>` : ''}
-      ${window.Zikir ? Zikir.homeCard() : ''}
+      ${window.Zikir || window.Kiblat ? `<section class="sec"><div class="tools">${window.Zikir ? Zikir.homeCard() : ''}${window.Kiblat ? Kiblat.homeCard() : ''}</div></section>` : ''}
       ${updatedLine()}
     </div>`;
   }
@@ -935,7 +935,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=32' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=33' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -943,7 +943,7 @@
     const r = current();
     stopPlayer();
     if (r !== 'tetapan' && azanAudio && !S.azanLive) stopAzan();
-    const tab = r.startsWith('siri/') || r === 'zon' || r === 'zikir' || r.startsWith('zikir/') ? 'utama' : r === 'pustaka' || r === 'klip' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
+    const tab = r.startsWith('siri/') || r === 'zon' || r === 'zikir' || r.startsWith('zikir/') || r === 'kiblat' ? 'utama' : r === 'pustaka' || r === 'klip' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
     // peralihan: tab di kanan masuk dari kanan, tab di kiri masuk dari kiri
     const iNew = TAB_ORDER.indexOf(tab), iOld = TAB_ORDER.indexOf(S.lastTab);
     const slide = S.lastTab && tab !== S.lastTab && iNew >= 0 && iOld >= 0 ? (iNew > iOld ? 'from-right' : 'from-left') : '';
@@ -969,6 +969,7 @@
     else if (r === 'tonton-live') { location.replace('#live'); return; }
     else if (r === 'zon' && window.Solat) html = Solat.zonePage();
     else if ((r === 'zikir' || r.startsWith('zikir/')) && window.Zikir) html = Zikir.page(r);
+    else if (r === 'kiblat' && window.Kiblat) html = Kiblat.page();
     else if (r.startsWith('siri/')) html = pageSiri(r.slice(5));
     else if (r.startsWith('tonton/')) html = pageTonton(r.slice(7));
     else if (r === 'admin') {
@@ -980,6 +981,7 @@
     else html = pageUtama();
     view.innerHTML = html;
     window.Zikir?.after(r);
+    window.Kiblat?.after(r);
     syncBars();
     if (slide) { view.classList.remove('from-right', 'from-left'); void view.offsetWidth; view.classList.add(slide); }
     const nav = view.querySelector('.subtabs');
