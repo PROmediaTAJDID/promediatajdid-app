@@ -933,6 +933,12 @@
   // ---------- laluan ----------
   const TAB_ORDER = ['utama', 'penuh', 'live', 'donate', 'tetapan'];
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
+  function loadAdmin() {
+    if (document.getElementById('admin-js')) return;
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=32' });
+    sc.onload = () => { if (current() === 'admin') render(); };
+    document.head.append(sc);
+  }
   function render() {
     const r = current();
     stopPlayer();
@@ -965,6 +971,12 @@
     else if ((r === 'zikir' || r.startsWith('zikir/')) && window.Zikir) html = Zikir.page(r);
     else if (r.startsWith('siri/')) html = pageSiri(r.slice(5));
     else if (r.startsWith('tonton/')) html = pageTonton(r.slice(7));
+    else if (r === 'admin') {
+      // halaman admin (tersembunyi): dimuatkan bila perlu; jangan lukis semula borang yang sedang diisi
+      if (view.querySelector('#adm')) return;
+      if (!window.Admin) { loadAdmin(); html = '<p class="muted" style="text-align:center;padding:40px 0">Memuatkan…</p>'; }
+      else html = Admin.page();
+    }
     else html = pageUtama();
     view.innerHTML = html;
     window.Zikir?.after(r);
