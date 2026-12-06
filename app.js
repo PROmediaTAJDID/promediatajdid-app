@@ -768,7 +768,11 @@
       const ms = nx.at * 1000 - Date.now();
       if (ms > 24 * 3600e3) return;
       solatTimer = setTimeout(() => {
+        // Lewat lebih 2 minit = app dibekukan (iPhone) lalu dibuka semula: jangan keluarkan notifikasi lapuk.
+        if (Date.now() - nx.at * 1000 > 120e3) { setTimeout(scheduleSolat, 60 * 1000); return; }
         const z = Solat.zone();
+        const fromServer = S.osOn && !NATIVE; // pelayan sudah hantar notifikasi waktu solat
+        if (fromServer) { if (p.solatStyle === 'azan' && !document.hidden) playAzan(p.muazzin, p.azanType); setTimeout(scheduleSolat, 60 * 1000); return; }
         const name = EN ? PRAYER_EN[nx.label] || nx.label : nx.label;
         notify((EN ? `${name} prayer time` : `Waktu ${name}`).toUpperCase(), EN ? `It is now time for ${name} prayer (${z.name}).` : `Telah masuk waktu solat ${name} bagi ${z.name}.`, 'pt-solat', './#utama');
         if (p.solatStyle === 'azan') playAzan(p.muazzin, p.azanType);
@@ -799,21 +803,34 @@
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   if (!NJS) OneSignalDeferred.push(async (OneSignal) => {
     try {
-      await OneSignal.init({ appId: OS_APP, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: './' }, autoResubscribe: true, notifyButton: { enable: false } });
+      // 'origin' + 'navigate': tekan notifikasi guna tetingkap app yang sedia terbuka dan terus ke pautannya
+      // (tanpa ini, iPhone hanya bawa app ke depan tanpa buka video).
+      await OneSignal.init({ appId: OS_APP, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: './' }, autoResubscribe: true, notifyButton: { enable: false },
+        notificationClickHandlerMatch: 'origin', notificationClickHandlerAction: 'navigate' });
       S.os = OneSignal;
+      OneSignal.Notifications.addEventListener('click', (e) => {
+        const u = e?.result?.url || e?.notification?.launchURL || '';
+        const h = u.includes('#') ? u.slice(u.indexOf('#')) : '';
+        if (h && location.hash !== h) location.hash = h;
+      });
       OneSignal.User.PushSubscription.addEventListener('change', () => { S.osOn = !!OneSignal.User.PushSubscription.optedIn; stateSet('os', S.osOn); });
       syncOS();
     } catch { /* OneSignal tidak dapat dimuatkan: guna semakan dalam app */ }
   });
+  window.PTOSSync = () => syncOS();
   async function syncOS() {
     if (NJS) { window.PTSync(); return; }
     const OS = S.os;
     if (!OS) return;
     const p = prefs();
     try {
-      if ((p.video || p.live) && perm() === 'granted' && !OS.User.PushSubscription.optedIn) await OS.User.PushSubscription.optIn();
-      if (!p.video && !p.live && OS.User.PushSubscription.optedIn) await OS.User.PushSubscription.optOut();
-      await OS.User.addTags({ video: p.video ? '1' : '0', live: p.live ? '1' : '0' });
+      const want = p.video || p.live || (p.solat && !NATIVE);
+      if (want && perm() === 'granted' && !OS.User.PushSubscription.optedIn) await OS.User.PushSubscription.optIn();
+      if (!want && OS.User.PushSubscription.optedIn) await OS.User.PushSubscription.optOut();
+      // Waktu solat dari pelayan (iPhone tidak benarkan app web berjalan di latar belakang):
+      // tag "solat" dan "zon" dipakai oleh scripts/solat-push.mjs. App Android menjadualkan sendiri.
+      const z = window.Solat?.zone?.() || {};
+      await OS.User.addTags({ video: p.video ? '1' : '0', live: p.live ? '1' : '0', solat: p.solat && !NATIVE ? '1' : '0', zon: z.code || '' });
       OS.User.setLanguage?.(EN ? 'en' : 'ms');
     } catch { /* cuba lagi kemudian */ }
     S.osOn = !!OS.User.PushSubscription.optedIn;
@@ -901,7 +918,7 @@
     if (NJS) { window.PTSync(p); if (v === true || k === 'solatStyle') await askPermission(); }
     else if (NATIVE && SOLAT_KEYS.includes(k)) window.PTSync(p); // app 1.1 minta kebenaran sendiri
     else if (v === true || k === 'solatStyle') { await askPermission(); registerPeriodic(); }
-    if (k === 'video' || k === 'live') syncOS();
+    if (k === 'video' || k === 'live' || k === 'solat') syncOS();
     scheduleSolat();
     const y = window.scrollY;
     render();
@@ -935,7 +952,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=38' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=39' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
