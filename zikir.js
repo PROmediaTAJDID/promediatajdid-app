@@ -35,6 +35,59 @@ window.Zikir = (() => {
   const BACK = '<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>';
   const CLOSE = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const CHECK = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
+  const GEAR = '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
+  const FLAME = '<svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-6.8 0-3.6-2.5-5.6-4-8.2-.4 2-1.4 3.2-2.6 3.8.2-3-1.2-6-4.4-8.8.3 3.6-3 6.4-3 11.2C5 19.2 8 22 12 22z"/></svg>';
+
+  // Tajuk ringkas setiap bacaan (untuk kandungan dan kepala bacaan)
+  const TITLE = {
+    75: ['Ayat al-Kursi', 'Ayat al-Kursi'], 76: ['Tiga Qul', 'The Three Quls'], 77: ['Kerajaan milik Allah', 'Dominion belongs to Allah'],
+    78: ['Dengan-Mu kami hidup', 'By You we live'], 79: ['Sayyidul Istighfar', 'The master of seeking forgiveness'], 80: ['Penyaksian tauhid', 'Bearing witness to tawhid'],
+    81: ['Syukur atas nikmat', 'Gratitude for blessings'], 82: ['Afiat tubuh, pendengaran & penglihatan', 'Well-being of body, hearing and sight'], 83: ['Hasbiyallah', 'Allah suffices me'],
+    84: ['Memohon keampunan & afiat', 'Asking for pardon and well-being'], 85: ['Berlindung daripada kejahatan diri', 'Refuge from the evil of the self'], 86: ['Bismillahilladzi', 'In the name of Allah'],
+    87: ['Reda Allah sebagai Tuhan', 'Content with Allah as Lord'], 88: ['Ya Hayyu Ya Qayyum', 'O Ever-Living, O Sustainer'], 89: ['Kebaikan hari ini', 'The good of this day'],
+    90: ['Di atas fitrah Islam', 'Upon the fitrah of Islam'], 91: ['Subhanallah wa bihamdih', 'Subhanallah wa bihamdih'], 92: ['Tahlil 10 kali', 'Tahlil 10 times'],
+    93: ['Tahlil 100 kali', 'Tahlil 100 times'], 94: ['Tasbih sebanyak makhluk-Nya', 'Glory as many as His creation'], 95: ['Ilmu, rezeki & amalan', 'Knowledge, provision and deeds'],
+    96: ['Istighfar 100 kali', 'Seeking forgiveness 100 times'], 97: ['Kalimah Allah yang sempurna', "Allah's perfect words"], 98: ['Selawat ke atas Nabi ﷺ', 'Salawat upon the Prophet ﷺ']
+  };
+  const title = (x) => { const t = TITLE[x.id]; return t ? L(t[0], t[1]) : L(x.nm, x.ne) || '—'; };
+  const when = (m) => (m === 'pagi' ? L('Selepas Subuh', 'After Fajr') : L('Selepas Asar', 'After Asr'));
+
+  // ---------- rekod hari berturut-turut (disimpan dalam telefon) ----------
+  const LOG = 'pt.zklog';
+  const log = () => { try { return JSON.parse(localStorage.getItem(LOG)) || {}; } catch { return {}; } };
+  const dayKey = (off) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() - off * 864e5));
+  function mark(m) {
+    const g = log(), d = ymd();
+    g[d] = Array.from(new Set([...(g[d] || []), m]));
+    Object.keys(g).sort().slice(0, -60).forEach((k) => delete g[k]); // simpan 60 hari sahaja
+    try { localStorage.setItem(LOG, JSON.stringify(g)); } catch { /* storan penuh */ }
+  }
+  function streak() {
+    const g = log();
+    let n = 0, off = g[dayKey(0)]?.length ? 0 : 1; // hari ini belum selesai: kira dari semalam
+    while (g[dayKey(off)]?.length) { n++; off++; }
+    return n;
+  }
+  function week() {
+    const g = log(), names = EN() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
+    let out = '';
+    for (let off = 6; off >= 0; off--) {
+      const k = dayKey(off), v = g[k] || [], wd = new Date(k + 'T12:00:00').getDay();
+      out += `<li class="${off === 0 ? 'today' : ''}"><span class="zk-dd"><i class="${v.includes('pagi') ? 'on' : ''}"></i><i class="${v.includes('petang') ? 'on' : ''}"></i></span><small>${names[wd]}</small></li>`;
+    }
+    return `<ul class="zk-days" aria-label="${L('7 hari lepas', 'Last 7 days')}">${out}</ul>`;
+  }
+  function streakBox() {
+    const s = streak();
+    return `<section class="zk-streak"><div class="zk-sh"><span class="zk-fl${s ? ' on' : ''}">${FLAME}</span>
+      <div><b>${s ? L(`${s} hari berturut-turut`, `${s}-day streak`) : L('Mulakan rentak harian', 'Start a daily streak')}</b>
+      <small>${L('Separuh kiri: pagi · separuh kanan: petang', 'Left half: morning · right half: evening')}</small></div></div>${week()}</section>`;
+  }
+
+  // ---------- pilihan paparan bacaan ----------
+  const PREF = 'pt.zkpref';
+  const pref = () => { try { return { tr: true, ms: true, fs: 1, ...JSON.parse(localStorage.getItem(PREF)) }; } catch { return { tr: true, ms: true, fs: 1 }; } };
+  const setPref = (p) => { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch { /* abaikan */ } };
 
   // ---------- butang di tab Utama ----------
   function homeCard() {
@@ -47,59 +100,95 @@ window.Zikir = (() => {
       <span class="zk-go">${all ? CHECK : CHEV}</span></a>`;
   }
 
-  // ---------- senarai bacaan ----------
-  function card(x, i, m, c) {
-    const k = c[x.id] || 0, done = k >= x.n;
-    const note = L(x.nm, x.ne), fad = L(x.fm, x.fe);
-    return `<article class="zk-card${done ? ' done' : ''}" id="zk-${x.id}">
-      <div class="zk-top"><span class="zk-no">${i + 1}</span>${note ? `<span class="zk-note">${esc(note)}</span>` : ''}<span class="zk-n">${x.n > 1 ? L(`${x.n} kali`, `${x.n} times`) : L('1 kali', 'once')}</span></div>
-      <p class="zk-ar" dir="rtl" lang="ar">${br(f(x, 'ar', m))}</p>
-      <p class="zk-tr">${br(f(x, 'tr', m))}</p>
-      <p class="zk-ms">${br(f(x, EN() ? 'en' : 'ms', m))}</p>
-      ${fad ? `<p class="zk-fad"><b>${L('Kelebihan', 'Virtue')}:</b> ${esc(fad)}</p>` : ''}
-      <div class="zk-foot"><span class="zk-ref">${L('Riwayat', 'Narrated by')} ${esc(x.ref)}</span>
-        <button class="zk-cnt" type="button" data-zk="inc" data-id="${x.id}" aria-label="${L('Kira', 'Count')}">${done ? CHECK : ''}<b>${k}</b>/${x.n}</button></div>
-    </article>`;
+  // ---------- halaman utama zikir: tasbih + kandungan ----------
+  function tasbih(m) {
+    const all = items(m), c = counts(m), n = all.length, nx = nextOpen(0, m);
+    const R = 112, beads = all.map((x, i) => {
+      const a = (i / n) * 2 * Math.PI - Math.PI / 2, cx = 130 + R * Math.cos(a), cy = 130 + R * Math.sin(a);
+      const done = (c[x.id] || 0) >= x.n;
+      return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${i === nx ? 9 : 7.5}" class="${done ? 'done' : i === nx ? 'next' : ''}"/>`;
+    }).join('');
+    const d = doneCount(m), started = d > 0 || Object.keys(c).length > 0;
+    const btn = d >= n ? L('Baca semula', 'Read again') : started ? L(`Sambung · bacaan ${nx + 1}`, `Continue · reading ${nx + 1}`) : L('Mula membaca', 'Start reading');
+    return `<section class="zk-tasbih">
+      <div class="zk-tring"><svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="${R}" class="zk-cord"/>${beads}</svg>
+        <div class="zk-tc"><span class="zk-tic">${m === 'pagi' ? SUN : MOON}</span><b>${d}<small>/${n}</small></b><span>${L('bacaan selesai', 'readings done')}</span></div></div>
+      <a class="zk-go-btn" href="#zikir/${m}/fokus" data-zk="${d >= n ? 'again' : 'go'}" data-m="${m}" data-i="${d >= n ? 0 : nx}">${btn}</a>
+    </section>`;
   }
-
-  function list(m) {
-    const c = counts(m), all = items(m), d = doneCount(m);
-    return `<div class="stack zk">
+  function hub(m) {
+    const all = items(m), c = counts(m);
+    const modeCard = (x) => {
+      const n = items(x).length, d = doneCount(x);
+      return `<a class="zk-mode${x === m ? ' on' : ''}" href="#zikir/${x}"${x === m ? ' aria-current="page"' : ''}>
+        <span class="zk-mi">${x === 'pagi' ? SUN : MOON}</span><b>${name(x)}</b><small>${when(x)}</small>
+        <span class="zk-mp">${d >= n ? CHECK : `${d}/${n}`}</span></a>`;
+    };
+    return `<div class="stack zk zk-hub">
       <div class="zk-head"><a class="zk-back" href="#utama" aria-label="${L('Kembali', 'Back')}">${BACK}</a>
-        <div><h1 class="h-page">${L('Zikir Pagi &amp; Petang', 'Morning &amp; Evening Adhkar')}</h1><p class="muted">${L('Hisnul Muslim · Azkar pagi dan petang', 'Hisn al-Muslim · Morning and evening remembrance')}</p></div></div>
-      <nav class="zk-seg">${MODES.map((x) => `<a href="#zikir/${x}"${x === m ? ' aria-current="page"' : ''}>${x === 'pagi' ? SUN : MOON}${name(x)}</a>`).join('')}</nav>
-      <div class="zk-sum"><div><b>${d}/${all.length}</b> ${L('bacaan selesai hari ini', 'readings done today')}<span class="zk-bar"><i style="width:${Math.round(d / all.length * 100)}%"></i></span></div>
-        <a class="zk-start" href="#zikir/${m}/fokus">${d && d < all.length ? L('Sambung mod zikir', 'Continue focus mode') : L('Mula mod zikir', 'Start focus mode')}</a></div>
-      ${all.map((x, i) => card(x, i, m, c)).join('')}
+        <div><h1 class="h-page">${L('Zikir Pagi &amp; Petang', 'Morning &amp; Evening Adhkar')}</h1><p class="muted">${L('Hisnul Muslim · bab azkar pagi dan petang', 'Hisn al-Muslim · morning and evening remembrance')}</p></div></div>
+      <div class="zk-modes">${MODES.map(modeCard).join('')}</div>
+      ${tasbih(m)}
+      ${streakBox()}
+      <section class="zk-index"><h2 class="h-sec">${L('Kandungan', 'Contents')}</h2>
+        <ol>${all.map((x, i) => {
+          const k = c[x.id] || 0, done = k >= x.n;
+          return `<li><a href="#zikir/${m}/fokus" data-zk="go" data-m="${m}" data-i="${i}" class="${done ? 'done' : ''}">
+            <span class="zk-ixn">${done ? CHECK : i + 1}</span><span class="zk-ixt">${esc(title(x))}</span>
+            <span class="zk-ixc">${k && !done ? `${k}/` : ''}${x.n}×</span></a></li>`;
+        }).join('')}</ol></section>
       <button class="zk-reset" type="button" data-zk="reset" data-m="${m}">${L('Set semula kiraan hari ini', "Reset today's count")}</button>
-      <p class="foot">${L('Teks zikir: Hisnul Muslim (Sa\'id bin Ali al-Qahtani). Teks al-Quran: Tanzil (tanzil.net). Terjemahan al-Quran: Abdullah Basmeih, Tafsir Pimpinan Ar-Rahman.', 'Adhkar text: Hisn al-Muslim (Sa\'id ibn Ali al-Qahtani). Quran text: Tanzil (tanzil.net).')}</p>
+      <p class="foot">${L('Teks zikir: Hisnul Muslim (Sa\'id bin Ali al-Qahtani). Teks al-Quran: Tanzil (tanzil.net). Terjemahan al-Quran: Abdullah Basmeih, Tafsir Pimpinan Ar-Rahman.', 'Adhkar text: Hisn al-Muslim (Sa\'id bin Ali al-Qahtani). Quran text: Tanzil (tanzil.net).')}</p>
     </div>`;
   }
 
-  // ---------- mod zikir (satu bacaan sehalaman) ----------
-  const F = { m: null, i: 0 };
-  const RING = 2 * Math.PI * 44;
-  function ring(k, n) { return `<svg class="zk-rsvg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="zk-rbg"/><circle cx="50" cy="50" r="44" class="zk-rfg" style="stroke-dasharray:${RING};stroke-dashoffset:${RING * (1 - Math.min(1, k / n))}"/></svg>`; }
-  function focus() {
-    const m = F.m, all = items(m), c = counts(m);
-    if (all.every((x) => (c[x.id] || 0) >= x.n) && F.i >= all.length) return finished(m);
-    F.i = Math.max(0, Math.min(all.length - 1, F.i));
-    const x = all[F.i], k = c[x.id] || 0, note = L(x.nm, x.ne);
-    return `<div class="zk-focus">
-      <div class="zk-fbar"><a class="zk-x" href="#zikir/${m}" aria-label="${L('Tutup', 'Close')}">${CLOSE}</a><b>${name(m)}</b><span>${F.i + 1}/${all.length}</span></div>
-      <div class="zk-fprog"><i style="width:${Math.round((F.i + 1) / all.length * 100)}%"></i></div>
-      <div class="zk-fcard${k >= x.n ? ' done' : ''}" data-zk="tap">
-        <div class="zk-top"><span class="zk-no">${F.i + 1}</span>${note ? `<span class="zk-note">${esc(note)}</span>` : ''}<span class="zk-n">${x.n > 1 ? L(`${x.n} kali`, `${x.n} times`) : L('1 kali', 'once')}</span></div>
+  // ---------- bacaan: satu bacaan sehalaman ----------
+  const F = { m: null, i: 0, opts: false };
+  function counter(k, n) {
+    const left = n - k, done = left <= 0;
+    let marks;
+    if (n <= 12) { // biji tasbih kecil mengelilingi butang
+      marks = Array.from({ length: n }, (_, j) => {
+        const a = (j / n) * 2 * Math.PI - Math.PI / 2;
+        return `<circle cx="${(60 + 50 * Math.cos(a)).toFixed(1)}" cy="${(60 + 50 * Math.sin(a)).toFixed(1)}" r="${n > 8 ? 4.5 : 6}" class="${j < k ? 'on' : ''}"/>`;
+      }).join('');
+    } else {
+      const C = 2 * Math.PI * 50;
+      marks = `<circle cx="60" cy="60" r="50" class="zk-cbg"/><circle cx="60" cy="60" r="50" class="zk-cfg" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C * (1 - k / n)).toFixed(1)}" transform="rotate(-90 60 60)"/>`;
+    }
+    return `<button type="button" class="zk-counter${done ? ' done' : ''}" data-zk="tap" aria-label="${L('Kira', 'Count')}">
+      <svg viewBox="0 0 120 120" aria-hidden="true">${marks}</svg>
+      <span>${done ? CHECK + `<small>${L('Selesai', 'Done')}</small>` : `<b>${left}</b><small>${L('lagi', 'left')}</small>`}</span></button>`;
+  }
+  function reader() {
+    const m = F.m, all = items(m), c = counts(m), p = pref();
+    if (F.i >= all.length) return finished(m);
+    F.i = Math.max(0, F.i);
+    const x = all[F.i], k = c[x.id] || 0, note = L(x.nm, x.ne), fad = L(x.fm, x.fe);
+    const strip = all.map((y, j) => `<button type="button" data-zk="jump" data-i="${j}" class="${(c[y.id] || 0) >= y.n ? 'done' : ''}${j === F.i ? ' cur' : ''}" aria-label="${L('Bacaan', 'Reading')} ${j + 1}"></button>`).join('');
+    return `<div class="zk-focus zk-reader" style="--fs:${p.fs}">
+      <div class="zk-fbar"><a class="zk-x" href="#zikir/${m}" aria-label="${L('Tutup', 'Close')}">${CLOSE}</a><b>${name(m)}</b>
+        <button type="button" class="zk-x zk-opt-btn${F.opts ? ' on' : ''}" data-zk="opts" aria-label="${L('Pilihan paparan', 'Display options')}">${GEAR}</button></div>
+      <div class="zk-strip">${strip}</div>
+      ${F.opts ? `<div class="zk-opts">
+        <button type="button" data-zk="pref" data-k="tr" aria-pressed="${p.tr}">${L('Rumi', 'Latin')}</button>
+        <button type="button" data-zk="pref" data-k="ms" aria-pressed="${p.ms}">${L('Maksud', 'Meaning')}</button>
+        <span class="zk-fs"><button type="button" data-zk="fs" data-d="-1" aria-label="${L('Kecilkan tulisan', 'Smaller text')}">A−</button><button type="button" data-zk="fs" data-d="1" aria-label="${L('Besarkan tulisan', 'Larger text')}">A+</button></span></div>` : ''}
+      <article class="zk-fcard${k >= x.n ? ' done' : ''}" data-zk="tap">
+        <header class="zk-rh"><span class="zk-rno">${F.i + 1}<small>/${all.length}</small></span><h2>${esc(title(x))}</h2></header>
+        ${note && note !== title(x) ? `<p class="zk-rnote">${esc(note)}</p>` : ''}
         <p class="zk-ar" dir="rtl" lang="ar">${br(f(x, 'ar', m))}</p>
-        <p class="zk-tr">${br(f(x, 'tr', m))}</p>
-        <p class="zk-ms">${br(f(x, EN() ? 'en' : 'ms', m))}</p>
-        <p class="zk-hint">${L('Ketik di mana-mana untuk mengira', 'Tap anywhere to count')}</p>
-      </div>
+        ${p.tr ? `<p class="zk-tr">${br(f(x, 'tr', m))}</p>` : ''}
+        ${p.ms ? `<p class="zk-ms">${br(f(x, EN() ? 'en' : 'ms', m))}</p>` : ''}
+        <details class="zk-more"><summary>${L('Kelebihan &amp; sumber', 'Virtue &amp; source')}</summary>
+          ${fad ? `<p>${esc(fad)}</p>` : ''}<p class="zk-src">${L('Riwayat', 'Narrated by')} ${esc(x.ref)}</p></details>
+      </article>
       <div class="zk-fctl">
         <button type="button" class="zk-nav" data-zk="prev" aria-label="${L('Sebelum', 'Previous')}"${F.i === 0 ? ' disabled' : ''}>${BACK}</button>
-        <button type="button" class="zk-ring${k >= x.n ? ' done' : ''}" data-zk="tap" aria-label="${L('Kira', 'Count')}">${ring(k, x.n)}<span><b>${k}</b><small>/${x.n}</small></span></button>
+        ${counter(k, x.n)}
         <button type="button" class="zk-nav" data-zk="next" aria-label="${L('Seterusnya', 'Next')}">${CHEV}</button>
       </div>
+      <p class="zk-hint">${L('Ketik bacaan atau butang tengah untuk mengira · leret untuk tukar', 'Tap the reading or the centre button to count · swipe to move')}</p>
     </div>`;
   }
   function finished(m) {
@@ -110,14 +199,21 @@ window.Zikir = (() => {
         <p class="zk-ar" dir="rtl" lang="ar">الْحَمْدُ لِلَّهِ</p>
         <h2>${L('Selesai', 'Completed')}</h2>
         <p class="muted">${L(`${items(m).length} bacaan ${name(m).toLowerCase()} telah dibaca hari ini.`, `${items(m).length} ${name(m).toLowerCase()} readings completed today.`)}</p>
-        <a class="zk-start" href="#utama">${L('Kembali ke Utama', 'Back to Home')}</a>
+        ${streakBox()}
+        <a class="zk-go-btn" href="#utama">${L('Kembali ke Utama', 'Back to Home')}</a>
         <a class="zk-sec" href="#zikir/${other}">${name(other)}</a>
-        <button type="button" class="zk-sec" data-zk="again">${L('Ulang dari awal', 'Start again')}</button>
       </div></div>`;
   }
-  function redrawFocus() { const el = document.querySelector('.zk-focus'); if (el) { el.outerHTML = focus(); window.I18N?.apply(document.querySelector('.zk-focus')); } }
-  function nextOpen(from) {
-    const all = items(F.m), c = counts(F.m);
+  function redraw() {
+    const el = document.querySelector('.zk-focus'); if (!el) return;
+    const sc = el.querySelector('.zk-strip')?.scrollLeft || 0;
+    el.outerHTML = reader();
+    const n = document.querySelector('.zk-focus');
+    window.I18N?.apply(n);
+    const s = n.querySelector('.zk-strip'); if (s) { s.scrollLeft = sc; s.querySelector('.cur')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+  }
+  function nextOpen(from, m = F.m) {
+    const all = items(m), c = counts(m);
     for (let j = from; j < all.length; j++) if ((c[all[j].id] || 0) < all[j].n) return j;
     for (let j = 0; j < from; j++) if ((c[all[j].id] || 0) < all[j].n) return j;
     return all.length; // semua selesai
@@ -128,61 +224,55 @@ window.Zikir = (() => {
     const p = r.split('/');
     const m = MODES.includes(p[1]) ? p[1] : auto();
     if (p[2] === 'fokus') {
-      if (F.m !== m) { F.m = m; F.i = nextOpen(0); if (F.i >= items(m).length) F.i = items(m).length; }
-      return focus();
+      if (F.m !== m) { F.m = m; F.i = nextOpen(0, m); }
+      return reader();
     }
     F.m = null;
-    return list(m);
+    return hub(m);
   }
-  function after(r) { document.body.classList.toggle('zk-on', /^zikir\/(pagi|petang)\/fokus$/.test(r)); }
+  function after(r) {
+    document.body.classList.toggle('zk-on', /^zikir\/(pagi|petang)\/fokus$/.test(r));
+    document.querySelector('.zk-strip .cur')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
 
   function inc(m, x) {
     const c = counts(m), k = Math.min(x.n, (c[x.id] || 0) + 1);
     c[x.id] = k; save(m, c);
     buzz(k >= x.n ? [20, 60, 30] : 12);
+    if (k >= x.n && doneCount(m) >= items(m).length) mark(m);
     return k;
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-zk]');
     if (!b) return;
     const act = b.dataset.zk;
-    if (act === 'inc') { // senarai: butang kiraan pada kad
-      const m = location.hash.split('/')[1] || auto();
-      const x = DATA.find((y) => String(y.id) === b.dataset.id);
-      if (!x) return;
-      const c = counts(m);
-      if ((c[x.id] || 0) >= x.n) { c[x.id] = 0; save(m, c); } else inc(m, x); // ketik semula selepas selesai = mula semula bacaan itu
-      const k = counts(m)[x.id] || 0;
-      const cardEl = document.getElementById('zk-' + x.id);
-      cardEl?.classList.toggle('done', k >= x.n);
-      b.innerHTML = `${k >= x.n ? CHECK : ''}<b>${k}</b>/${x.n}`;
-      const d = doneCount(m), n = items(m).length, sum = document.querySelector('.zk-sum');
-      if (sum) { sum.querySelector('b').textContent = `${d}/${n}`; sum.querySelector('.zk-bar i').style.width = Math.round(d / n * 100) + '%'; }
-      return;
-    }
+    if (act === 'go') { F.m = b.dataset.m; F.i = Number(b.dataset.i) || 0; return; } // pautan terus ke #zikir/m/fokus
+    if (act === 'again') { save(b.dataset.m, {}); F.m = b.dataset.m; F.i = 0; return; } // baca semula dari awal
     if (act === 'reset') { if (confirm(L('Set semula semua kiraan hari ini?', "Reset all of today's counts?"))) { save(b.dataset.m, {}); window.dispatchEvent(new HashChangeEvent('hashchange')); } return; }
     if (!F.m) return;
     const all = items(F.m);
-    if (act === 'prev') { F.i = Math.max(0, F.i - 1); redrawFocus(); return; }
-    if (act === 'next') { F.i = F.i + 1 >= all.length ? nextOpen(0) : F.i + 1; redrawFocus(); return; }
-    if (act === 'again') { save(F.m, {}); F.i = 0; redrawFocus(); return; }
+    if (act === 'prev') { F.i = Math.max(0, F.i - 1); redraw(); return; }
+    if (act === 'next') { F.i = F.i + 1 >= all.length ? nextOpen(0) : F.i + 1; redraw(); return; }
+    if (act === 'jump') { F.i = Number(b.dataset.i); redraw(); return; }
+    if (act === 'opts') { F.opts = !F.opts; redraw(); return; }
+    if (act === 'pref') { const p = pref(); p[b.dataset.k] = !p[b.dataset.k]; setPref(p); redraw(); return; }
+    if (act === 'fs') { const p = pref(); p.fs = Math.round(Math.max(0.8, Math.min(1.6, p.fs + 0.1 * Number(b.dataset.d))) * 10) / 10; setPref(p); redraw(); return; }
     if (act === 'tap') {
+      if (e.target.closest('details, summary, a')) return; // buka "Kelebihan & sumber" tidak dikira
       const x = all[F.i];
       if (!x || (counts(F.m)[x.id] || 0) >= x.n) return;
       const k = inc(F.m, x);
-      const ringEl = document.querySelector('.zk-ring');
-      if (ringEl) {
-        ringEl.querySelector('b').textContent = k;
-        ringEl.querySelector('.zk-rfg').style.strokeDashoffset = RING * (1 - k / x.n);
-      }
+      const old = document.querySelector('.zk-counter');
+      if (old) old.outerHTML = counter(k, x.n);
       if (k >= x.n) {
-        ringEl?.classList.add('done'); document.querySelector('.zk-fcard')?.classList.add('done');
+        document.querySelector('.zk-fcard')?.classList.add('done');
+        document.querySelector('.zk-strip .cur')?.classList.add('done');
         const at = F.i;
-        setTimeout(() => { if (F.m && F.i === at) { F.i = nextOpen(at + 1); redrawFocus(); } }, 650);
+        setTimeout(() => { if (F.m && F.i === at) { F.i = nextOpen(at + 1); redraw(); } }, 650);
       }
     }
   });
-  // mod zikir: leret ke kiri/kanan untuk bacaan seterusnya/sebelum
+  // bacaan: leret ke kiri/kanan untuk bacaan seterusnya/sebelum
   let sw = null;
   document.addEventListener('touchstart', (e) => { sw = e.target.closest('.zk-fcard') && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; }, { passive: true });
   document.addEventListener('touchend', (e) => {
@@ -193,7 +283,7 @@ window.Zikir = (() => {
     if (!ok) return;
     const all = items(F.m);
     F.i = dx < 0 ? Math.min(all.length - 1, F.i + 1) : Math.max(0, F.i - 1);
-    redrawFocus();
+    redraw();
   }, { passive: true });
 
   return { homeCard, page, after, auto };
