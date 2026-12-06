@@ -103,15 +103,12 @@ window.Zikir = (() => {
   // ---------- halaman utama zikir: tasbih + kandungan ----------
   function tasbih(m) {
     const all = items(m), c = counts(m), n = all.length, nx = nextOpen(0, m);
-    const R = 112, beads = all.map((x, i) => {
-      const a = (i / n) * 2 * Math.PI - Math.PI / 2, cx = 130 + R * Math.cos(a), cy = 130 + R * Math.sin(a);
-      const done = (c[x.id] || 0) >= x.n;
-      return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${i === nx ? 9 : 7.5}" class="${done ? 'done' : i === nx ? 'next' : ''}"/>`;
-    }).join('');
+    const d0 = doneCount(m), R = 108, C = 2 * Math.PI * R;
+    const arc = `<circle cx="130" cy="130" r="${R}" class="zk-track"/><circle cx="130" cy="130" r="${R}" class="zk-arc" transform="rotate(-90 130 130)" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C * (1 - d0 / n)).toFixed(1)}"/>`;
     const d = doneCount(m), started = d > 0 || Object.keys(c).length > 0;
     const btn = d >= n ? L('Baca semula', 'Read again') : started ? L(`Sambung · bacaan ${nx + 1}`, `Continue · reading ${nx + 1}`) : L('Mula membaca', 'Start reading');
     return `<section class="zk-tasbih">
-      <div class="zk-tring"><svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="${R}" class="zk-cord"/>${beads}</svg>
+      <div class="zk-tring"><svg viewBox="0 0 260 260" aria-hidden="true">${arc}</svg>
         <div class="zk-tc"><span class="zk-tic">${m === 'pagi' ? SUN : MOON}</span><b>${d}<small>/${n}</small></b><span>${L('bacaan selesai', 'readings done')}</span></div></div>
       <a class="zk-go-btn" href="#zikir/${m}/fokus" data-zk="${d >= n ? 'again' : 'go'}" data-m="${m}" data-i="${d >= n ? 0 : nx}">${btn}</a>
     </section>`;

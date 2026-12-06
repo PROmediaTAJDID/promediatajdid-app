@@ -426,11 +426,6 @@ html[data-theme="dark"] .follow-ic[style*="#000000"] { box-shadow: inset 0 0 0 1
 .zk-tasbih { background: var(--slab); color: #fff; border-radius: 22px; padding: 18px 16px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .zk-tring { position: relative; width: min(70vw, 250px); aspect-ratio: 1; }
 .zk-tring > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.zk-cord { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 2; }
-.zk-tring circle:not(.zk-cord) { fill: #3A3A3A; stroke: none; transition: fill .3s; }
-.zk-tring circle.done { fill: var(--red); }
-.zk-tring circle.next { fill: #fff; animation: zkbead 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes zkbead { 50% { transform: scale(1.25); } }
 .zk-tc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .zk-tic svg { width: 26px; height: 26px; color: #FFD27A; }
 .zk-tc b { font-size: 46px; font-weight: 800; line-height: 1.05; }
@@ -469,12 +464,6 @@ html[data-theme="dark"] .zk-tasbih { box-shadow: 0 0 0 1px #2C2C2C; }
 .zk-reader { display: flex; flex-direction: column; }
 .zk-fbar .zk-opt-btn { border: 0; background: none; cursor: pointer; justify-self: end; }
 .zk-opt-btn.on { background: rgba(255,255,255,.14); }
-.zk-strip { display: flex; gap: 2px; overflow-x: auto; padding: 2px 12px 8px; scrollbar-width: none; flex: none; }
-.zk-strip::-webkit-scrollbar { display: none; }
-.zk-strip button { flex: none; width: 22px; height: 26px; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; }
-.zk-strip button::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.2); transition: background .2s, transform .2s; }
-.zk-strip button.done::before { background: var(--red); }
-.zk-strip button.cur::before { transform: scale(1.35); box-shadow: 0 0 0 2px #0E0E0E, 0 0 0 4px #fff; }
 .zk-opts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 6px; flex: none; }
 .zk-opts button { min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid rgba(255,255,255,.22); background: none; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .zk-opts button[aria-pressed="true"] { background: #fff; color: #111; border-color: #fff; }
@@ -511,3 +500,13 @@ html[data-theme="dark"] .zk-tasbih { box-shadow: 0 0 0 1px #2C2C2C; }
 .zk-ring > span { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 1px; }
 .zk-ring b { font-size: 28px; font-weight: 800; }
 .zk-ring small { font-size: 13px; color: rgba(255,255,255,.6); }
+
+/* gelang kemajuan (halaman zikir) */
+.zk-track { fill: none; stroke: rgba(255,255,255,.1); stroke-width: 14; }
+.zk-arc { fill: none; stroke: var(--red); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1); }
+/* bar kemajuan bersegmen (mod bacaan) */
+.zk-strip { display: flex; gap: 3px; padding: 0 14px 6px; flex: none; }
+.zk-strip button { flex: 1; min-width: 0; height: 18px; border: 0; background: none; padding: 0; display: grid; align-items: center; cursor: pointer; }
+.zk-strip button::before { content: ""; height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); transition: background .2s, height .2s; }
+.zk-strip button.done::before { background: var(--red); }
+.zk-strip button.cur::before { background: #fff; height: 6px; }
