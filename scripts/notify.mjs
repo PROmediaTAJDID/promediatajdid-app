@@ -15,7 +15,16 @@ const KEY = process.env.ONESIGNAL_API_KEY;
 const SITE = 'https://app.promediatajdid.tv/';
 const MAX_EACH = 4; // lebih dari ini -> satu notifikasi ringkasan
 
-async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id }) {
+// Thumbnail video untuk notifikasi: maxresdefault (1280x720) jika ada, jika tidak hqdefault (sentiasa ada).
+async function thumb(id) {
+  if (!id) return undefined;
+  const max = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
+  try { const r = await fetch(max, { method: 'HEAD' }); if (r.ok) return max; } catch { /* guna hqdefault */ }
+  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+}
+
+async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id, vid }) {
+  const img = await thumb(vid);
   const res = await fetch('https://api.onesignal.com/notifications?c=push', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Key ${KEY}` },
@@ -28,7 +37,11 @@ async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id }) {
       url,
       chrome_web_icon: SITE + 'icons/icon-192.png',
       chrome_web_badge: SITE + 'icons/icon-192.png',
-      web_push_topic: id ? 'pt-' + id : undefined
+      web_push_topic: id ? 'pt-' + id : undefined,
+      // gambar besar dalam notifikasi: app Android (big_picture), pelayar Chrome (chrome_web_image), iOS (ios_attachments)
+      big_picture: img,
+      chrome_web_image: img,
+      ios_attachments: img ? { thumb: img } : undefined
     })
   });
   const txt = await res.text();
@@ -70,16 +83,16 @@ async function main() {
   }
 
   if (vids.length > MAX_EACH) {
-    await send({ tag: 'video', headMs: 'Video baru', headEn: 'New videos', bodyMs: `${vids.length} video baru dari PROmediaTAJDID`, bodyEn: `${vids.length} new videos from PROmediaTAJDID`, url: SITE + '#utama' });
+    await send({ tag: 'video', headMs: 'Video baru', headEn: 'New videos', bodyMs: `${vids.length} video baru dari PROmediaTAJDID`, bodyEn: `${vids.length} new videos from PROmediaTAJDID`, url: SITE + '#utama', vid: vids[0].id });
   } else {
     for (const v of vids) {
       const short = v.ch === 'short';
-      await send({ tag: 'video', id: v.id, headMs: short ? 'Klip baru' : 'Kuliah baru', headEn: short ? 'New clip' : 'New lecture', bodyMs: v.title, bodyEn: v.title, url: `${SITE}#tonton/${v.id}` });
+      await send({ tag: 'video', id: v.id, headMs: short ? 'Klip baru' : 'Kuliah baru', headEn: short ? 'New clip' : 'New lecture', bodyMs: v.title, bodyEn: v.title, url: `${SITE}#tonton/${v.id}`, vid: v.id });
     }
   }
   for (const { v, kind } of lives.slice(0, MAX_EACH)) {
     const on = kind === 'live';
-    await send({ tag: 'live', id: v.id + (on ? '-on' : ''), headMs: on ? 'PROmediaTAJDID sedang live' : 'Siaran langsung dijadualkan', headEn: on ? 'PROmediaTAJDID is live now' : 'Live broadcast scheduled', bodyMs: v.title, bodyEn: v.title, url: SITE + '#live' });
+    await send({ tag: 'live', id: v.id + (on ? '-on' : ''), headMs: on ? 'PROmediaTAJDID sedang live' : 'Siaran langsung dijadualkan', headEn: on ? 'PROmediaTAJDID is live now' : 'Live broadcast scheduled', bodyMs: v.title, bodyEn: v.title, url: SITE + '#live', vid: v.id });
   }
   if (!vids.length && !lives.length) console.log('Tiada video atau siaran baru.');
 }
