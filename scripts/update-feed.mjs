@@ -211,10 +211,12 @@ async function main() {
   try { old = JSON.parse(await fs.readFile(DATA_FILE, 'utf8')); } catch { /* fail baru */ }
   const byId = new Map(old.videos.map((v) => [v.id, v]));
 
+  const feeds = []; // { key, ids, oldest } untuk kesan video yang dipadam / dijadikan peribadi
   for (const ch of CONFIG.channels) {
     try {
       const items = parseFeed(await readFeed(ch), ch.key);
       for (const it of items) byId.set(it.id, { ...(byId.get(it.id) || {}), ...it });
+      if (items.length) feeds.push({ key: ch.key, ids: new Set(items.map((i) => i.id)), oldest: Math.min(...items.map((i) => Date.parse(i.published) || Infinity)) });
       console.log(`${ch.name}: ${items.length} dalam suapan`);
     } catch (err) {
       console.error(`Gagal baca suapan ${ch.name}: ${err.message}`);
@@ -231,6 +233,20 @@ async function main() {
       liveIds.add(lv.id);
       if (!byId.has(lv.id)) byId.set(lv.id, { id: lv.id, ch: ch.key, rawTitle: lv.title || 'Siaran langsung', published: new Date().toISOString() });
       console.log(`SEDANG LIVE: ${lv.id} ${lv.title}`);
+    }
+  }
+
+  // Video yang sepatutnya masih ada dalam suapan (lebih baru dari video tertua suapan) tetapi sudah tiada:
+  // mungkin dipadam atau dijadikan peribadi. Sahkan dengan oEmbed (404/401) sebelum dibuang dari app.
+  if (!API_KEY && !process.env.FEED_DIR) {
+    for (const f of feeds) {
+      for (const v of byId.values()) {
+        if (v.ch !== f.key || f.ids.has(v.id) || liveIds.has(v.id) || !(Date.parse(v.published) >= f.oldest)) continue;
+        try {
+          const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(ytWatch(v.id))}`);
+          if (res.status === 404 || res.status === 401 || res.status === 403) { v.gone = true; console.log(`Dibuang (dipadam/peribadi): ${v.id} ${v.rawTitle}`); }
+        } catch { /* cuba lagi lain kali */ }
+      }
     }
   }
 
