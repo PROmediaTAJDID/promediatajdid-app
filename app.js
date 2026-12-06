@@ -770,7 +770,7 @@
       solatTimer = setTimeout(() => {
         const z = Solat.zone();
         const name = EN ? PRAYER_EN[nx.label] || nx.label : nx.label;
-        notify(EN ? `${name} prayer time` : `Waktu ${name}`, EN ? `It is now time for ${name} prayer (${z.name}).` : `Telah masuk waktu solat ${name} bagi ${z.name}.`, 'pt-solat', './#utama');
+        notify((EN ? `${name} prayer time` : `Waktu ${name}`).toUpperCase(), EN ? `It is now time for ${name} prayer (${z.name}).` : `Telah masuk waktu solat ${name} bagi ${z.name}.`, 'pt-solat', './#utama');
         if (p.solatStyle === 'azan') playAzan(p.muazzin, p.azanType);
         setTimeout(scheduleSolat, 60 * 1000);
       }, Math.max(0, ms));
@@ -935,7 +935,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=37' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=38' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
