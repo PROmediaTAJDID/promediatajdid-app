@@ -958,7 +958,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=45' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=46' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1169,7 +1169,7 @@
     S.liveBusy = true; await syncLiveServer(); S.liveBusy = false;
     const cands = liveCandidates();
     const before = S.liveId;
-    if (!cands.length) { S.liveId = null; S.liveChecking = false; if (before) render(); return; }
+    if (!cands.length) { const was = S.liveChecking; S.liveId = null; S.liveChecking = false; if (before || (was && current() === 'live')) render(); return; }
     S.liveBusy = true;
     let found = null, unknown = false;
     for (const v of cands) {
@@ -1196,7 +1196,7 @@
 
   // ---------- mula ----------
   load().then(() => {
-    S.liveChecking = liveCandidates().length > 0; render(); checkLive();
+    S.liveChecking = true; render(); checkLive(); // status live dari pelayan dahulu, baru tahu ada live atau tidak
     checkNew(); scheduleSolat(); stateSet('prefs', prefs());
     // Muat awal senarai besar di latar belakang supaya tab Penuh/Klip/Live terus terbuka.
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
