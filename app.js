@@ -671,7 +671,7 @@
   if (NJS || NATIVE) {
     window.PTSync = (p = prefs(), lang = window.I18N?.lang || 'ms') => {
       const z = window.Solat ? Solat.zone() : {};
-      if (NJS) { window.PTNative.setPrefs(JSON.stringify({ ...p, lang, zone: z.code || '', zn: z.name || '', zs: z.state || '' })); return; }
+      if (NJS) { window.PTNative.setPrefs(JSON.stringify({ ...p, lang, theme: store.get('theme', 'auto'), zone: z.code || '', zn: z.name || '', zs: z.state || '' })); return; }
       const q = new URLSearchParams({ solat: p.solat ? '1' : '0', style: p.solatStyle, m: p.muazzin, t: p.azanType, lang, zone: z.code || '', zn: z.name || '', zs: z.state || '' });
       location.href = `intent://set?${q}#Intent;scheme=ptapp;package=tv.promediatajdid.app;end`;
     };
@@ -952,7 +952,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=41' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=42' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1043,7 +1043,7 @@
       if (NJS) { window.PTSync(prefs(), l); window.I18N?.set(l); }
       else if (NATIVE) { window.PTSync(prefs(), l); setTimeout(() => window.I18N?.set(l), 600); } else window.I18N?.set(l);
     }
-    else if (act === 'theme') { store.set('theme', b.dataset.v); applyTheme(); const y = window.scrollY; render(); window.scrollTo(0, y); }
+    else if (act === 'theme') { store.set('theme', b.dataset.v); applyTheme(); if (NJS) window.PTSync?.(); /* widget ikut tema */ const y = window.scrollY; render(); window.scrollTo(0, y); }
     else if (act === 'solat-style') setPref('solatStyle', b.dataset.v);
     else if (act === 'muazzin') setPref('muazzin', b.dataset.v);
     else if (act === 'azan-type') setPref('azanType', b.dataset.v);
