@@ -1,7 +1,7 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
 // Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
-const CACHE = 'pt-shell-v40';
+const CACHE = 'pt-shell-v41';
 const DATA = 'pt-data-v1';
 const SHELL = ['./', './index.html', './styles.css', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr.png'];
 // Senarai besar: terus guna simpanan dalam telefon, kemas kini di latar belakang.
@@ -77,7 +77,7 @@ async function checkNew() {
   const pick = fresh.filter((v) => (v.live === 'none' ? prefs.video && (!v.published || Date.now() - Date.parse(v.published) < 3 * 86400e3) : prefs.live)).slice(0, 3);
   for (const v of pick) {
     const head = v.live === 'upcoming' ? 'Siaran langsung dijadualkan' : v.live === 'live' ? 'Sedang live sekarang' : v.live === 'recorded' ? 'Rakaman siaran langsung baru' : v.ch === 'short' ? 'Klip baru' : 'Kuliah baru';
-    await self.registration.showNotification(head, { body: v.title, tag: 'pt-' + v.id, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { pt: true, url: v.live === 'none' || v.live === 'recorded' ? './#tonton/' + v.id : './#live' } });
+    await self.registration.showNotification(head.toUpperCase(), { body: v.title, image: 'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg', tag: 'pt-' + v.id, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { pt: true, url: v.live === 'none' || v.live === 'recorded' ? './#tonton/' + v.id : './#live' } });
   }
 }
 self.addEventListener('periodicsync', (e) => { if (e.tag === 'pt-new') e.waitUntil(checkNew().catch(() => {})); });

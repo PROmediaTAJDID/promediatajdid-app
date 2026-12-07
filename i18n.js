@@ -26,6 +26,8 @@ window.I18N = (() => {
     'Tiada klip sepadan.': 'No matching clips.', 'Tiada klip.': 'No clips.', 'Tiada kuliah sepadan.': 'No matching lectures.',
     'Tiada playlist sepadan.': 'No matching playlists.', 'Tiada siaran live sepadan.': 'No matching live broadcasts.', 'Tiada zon sepadan.': 'No matching zones.',
     'Belum ada video disimpan. Tekan "Simpan" semasa menonton.': 'No saved videos yet. Tap "Save" while watching.',
+    'Belum ada klip disimpan. Tekan "Simpan" semasa menonton.': 'No saved clips yet. Tap "Save" while watching.',
+    'Notifikasi belum disambungkan ke pelayan, jadi ia hanya keluar bila app dibuka.': 'Notifications are not connected to the server yet, so they only appear when the app is open.', 'Sambungkan notifikasi': 'Connect notifications',
     'Tiada jadual live diumumkan buat masa ini.': 'No live schedule announced at the moment.',
     'Tekan ikon kalendar untuk peringatan di telefon.': 'Tap the calendar icon to get a reminder on your phone.',
     'Tiada siaran langsung sekarang. Bila PROmediaTAJDID mula live, siaran akan terus dimainkan di sini.': 'No live broadcast right now. When PROmediaTAJDID goes live, it will play here automatically.',

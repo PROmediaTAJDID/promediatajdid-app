@@ -32,7 +32,7 @@ async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id, vid }) {
       app_id: APP_ID,
       target_channel: 'push',
       filters: [{ field: 'tag', key: tag, relation: '=', value: '1' }],
-      headings: { en: headEn, ms: headMs },
+      headings: { en: headEn.toUpperCase(), ms: headMs.toUpperCase() },
       contents: { en: bodyEn, ms: bodyMs },
       url,
       chrome_web_icon: SITE + 'icons/icon-192.png',
@@ -40,6 +40,7 @@ async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id, vid }) {
       web_push_topic: id ? 'pt-' + id : undefined,
       // gambar besar dalam notifikasi: app Android (big_picture), pelayar Chrome (chrome_web_image), iOS (ios_attachments)
       big_picture: img,
+      large_icon: img, // gambar kecil di kanan notifikasi, nampak walaupun notifikasi belum dibuka penuh
       chrome_web_image: img,
       ios_attachments: img ? { thumb: img } : undefined
     })

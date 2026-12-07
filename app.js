@@ -477,7 +477,7 @@
     return `<div class="stack">
       ${subTabs('klip')}
       ${searchBox('klip-q', S.klipQ, 'Cari tajuk atau penceramah', 'Cari klip')}
-      <div class="chips" role="group" aria-label="Penapis klip">${chip('semua', 'Semua')}${sp.map((s) => chip(s.key, s.name)).join('')}${list.some((v) => !v.speakerKey) ? chip('lain', 'Lain-lain') : ''}</div>
+      <div class="chips" role="group" aria-label="Penapis klip">${chip('semua', 'Semua')}${chip('disimpan', 'Disimpan')}${sp.map((s) => chip(s.key, s.name)).join('')}${list.some((v) => !v.speakerKey) ? chip('lain', 'Lain-lain') : ''}</div>
       <div id="klip-results">${klipResults()}</div>
       ${updatedLine()}
     </div>`;
@@ -485,8 +485,9 @@
   function klipResults() {
     const q = S.klipQ.trim().toLowerCase();
     const f = S.klipFilter;
-    const all = (S.klip || clips()).filter((v) => matchQ(v, q) && (f === 'semua' || (f === 'lain' ? !v.speakerKey : v.speakerKey === f)));
-    if (!all.length) return `<p class="empty">${q ? 'Tiada klip sepadan.' : 'Tiada klip.'}</p>`;
+    const sv = saved();
+    const all = (S.klip || clips()).filter((v) => matchQ(v, q) && (f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : f === 'lain' ? !v.speakerKey : v.speakerKey === f)));
+    if (!all.length) return `<p class="empty">${f === 'disimpan' && !q ? 'Belum ada klip disimpan. Tekan "Simpan" semasa menonton.' : q ? 'Tiada klip sepadan.' : 'Tiada klip.'}</p>`;
     const shown = all.slice(0, S.klipShown);
     return `<p class="muted">${all.length.toLocaleString(LOC)} klip</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
       (all.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="klip-more">Tunjuk lagi (${(all.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '');
@@ -732,12 +733,12 @@
     const lives = fresh.filter((v) => v.live !== 'none' && p.live);
     const send = async (list, kind) => {
       if (!list.length) return;
-      if (list.length > 3) { await notify(kind === 'live' ? (EN ? 'New live broadcasts' : 'Siaran langsung baru') : (EN ? 'New videos' : 'Video baru'), `${list.length} ${kind === 'live' ? (EN ? 'new live broadcasts' : 'siaran langsung baru') : (EN ? 'new videos' : 'video baru')} · PROmediaTAJDID`, 'pt-' + kind, kind === 'live' ? './#live' : './#utama'); return; }
+      if (list.length > 3) { await notify((kind === 'live' ? (EN ? 'New live broadcasts' : 'Siaran langsung baru') : (EN ? 'New videos' : 'Video baru')).toUpperCase(), `${list.length} ${kind === 'live' ? (EN ? 'new live broadcasts' : 'siaran langsung baru') : (EN ? 'new videos' : 'video baru')} · PROmediaTAJDID`, 'pt-' + kind, kind === 'live' ? './#live' : './#utama'); return; }
       for (const v of list) {
         const head = kind === 'live'
           ? (v.live === 'upcoming' ? (EN ? 'Live broadcast scheduled' : 'Siaran langsung dijadualkan') : v.live === 'live' ? (EN ? 'Live now' : 'Sedang live sekarang') : (EN ? 'New live recording' : 'Rakaman siaran langsung baru'))
           : v.ch === 'short' ? (EN ? 'New clip' : 'Klip baru') : (EN ? 'New lecture' : 'Kuliah baru');
-        await notify(head, v.title, 'pt-' + v.id, kind === 'live' && v.live !== 'recorded' ? './#live' : './#tonton/' + v.id);
+        await notify(head.toUpperCase(), v.title, 'pt-' + v.id, kind === 'live' && v.live !== 'recorded' ? './#live' : './#tonton/' + v.id);
       }
     };
     await send(vids, 'video');
@@ -749,7 +750,7 @@
     if (!id || done.includes(id) || !prefs().live || S.osOn) return;
     store.set('liveNotified', [id, ...done].slice(0, 50));
     const v = S.byId.get(id);
-    notify(EN ? 'PROmediaTAJDID is live now' : 'PROmediaTAJDID sedang live', v ? v.title : '', 'pt-live-' + id, './#live');
+    notify((EN ? 'PROmediaTAJDID is live now' : 'PROmediaTAJDID sedang live').toUpperCase(), v ? v.title : '', 'pt-live-' + id, './#live');
   }
 
   // Waktu solat: notifikasi tepat pada waktunya selagi app dibuka atau berjalan di latar belakang.
@@ -813,7 +814,7 @@
         const h = u.includes('#') ? u.slice(u.indexOf('#')) : '';
         if (h && location.hash !== h) location.hash = h;
       });
-      OneSignal.User.PushSubscription.addEventListener('change', () => { S.osOn = !!OneSignal.User.PushSubscription.optedIn; stateSet('os', S.osOn); });
+      OneSignal.User.PushSubscription.addEventListener('change', () => { S.osOn = !!OneSignal.User.PushSubscription.optedIn; stateSet('os', S.osOn); if (current() === 'tetapan') render(); });
       syncOS();
     } catch { /* OneSignal tidak dapat dimuatkan: guna semakan dalam app */ }
   });
@@ -864,7 +865,9 @@
     const wantsNotif = p.solat || p.video || p.live;
     const permNote = pm === 'unsupported' ? '<p class="note">Telefon ini tidak menyokong notifikasi.</p>'
       : pm === 'denied' ? '<p class="note">Notifikasi disekat untuk app ini. Benarkan dalam tetapan telefon.</p>' + (NJS ? '<button type="button" class="btn ghost" data-act="notif-settings">Buka tetapan notifikasi</button>' : '')
-      : pm === 'default' && wantsNotif ? '<button type="button" class="btn" data-act="notif-allow">Benarkan notifikasi</button>' : '';
+      : pm === 'default' && wantsNotif ? '<button type="button" class="btn" data-act="notif-allow">Benarkan notifikasi</button>'
+      // Web (terutama iPhone): kebenaran ada tetapi langganan pelayan belum aktif -> perlu tekan butang (iPhone mahu tekanan pengguna)
+      : pm === 'granted' && wantsNotif && !NJS && !NATIVE && S.os && !S.osOn ? '<p class="note">Notifikasi belum disambungkan ke pelayan, jadi ia hanya keluar bila app dibuka.</p><button type="button" class="btn" data-act="os-optin">Sambungkan notifikasi</button>' : '';
     return `<div class="stack settings">
       <h1 class="h-page">Tetapan</h1>
       <section class="set-card"><h2 class="h-sec">Bahasa</h2>
@@ -952,7 +955,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=42' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=43' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1048,6 +1051,11 @@
     else if (act === 'muazzin') setPref('muazzin', b.dataset.v);
     else if (act === 'azan-type') setPref('azanType', b.dataset.v);
     else if (act === 'azan-test') { if (azanAudio) stopAzan(); else { const p = prefs(); playAzan(p.muazzin, p.azanType, b); } }
+    else if (act === 'os-optin') {
+      // terus dalam tekanan butang (tanpa await dahulu) supaya iPhone benarkan langganan push
+      const ps = S.os?.User?.PushSubscription;
+      Promise.resolve(ps?.optIn()).catch(() => {}).then(() => syncOS()).then(() => render());
+    }
     else if (act === 'notif-allow') askPermission().then(() => { if (!NJS) registerPeriodic(); syncOS(); render(); });
     else if (act === 'notif-settings') window.PTNative?.openSettings?.();
     else if (act === 'zon-pick') Solat.pick(b.dataset.code);
