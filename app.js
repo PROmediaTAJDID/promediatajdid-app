@@ -256,9 +256,12 @@
       if (x.d && x.d < MIN_FULL && !KEEP_SHORT.test(x.t)) continue;
       const p = parseRaw(x.t);
       const dt = p.date || x.a || null;
-      map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, k4: p.k4, date: dt, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: dt ? dt + 'T12:00:00+08:00' : null, fromPl: true });
+      const up = x.a || p.date || null; // tarikh muat naik (x.a) lebih tepat untuk susunan & "x hari lalu"
+      map.set(x.id, { id: x.id, ch: 'full', live: 'none', title: p.title, speaker: p.speaker, topic: p.topic, k4: p.k4, date: dt, duration: x.d, speakerKey: p.speaker ? normSp(p.speaker) : null, published: up ? up + 'T12:00:00+08:00' : null, fromPl: true });
     }
-    const list = [...map.values()].sort((a, b) => (b.date || (b.published || '').slice(0, 10) || '0').localeCompare(a.date || (a.published || '').slice(0, 10) || '0'));
+    // Susun ikut tarikh muat naik (sama seperti channel YouTube), bukan tarikh kuliah dalam tajuk.
+    const when = (v) => Date.parse(v.published || '') || Date.parse((v.date || '') + 'T12:00:00+08:00') || 0;
+    const list = [...map.values()].sort((a, b) => when(b) - when(a));
     // satukan nama penceramah yang sama (contoh "SS Prof Dato Dr MAZA" dan "Prof Dato' Dr MAZA")
     for (const v of list) if (v.speaker && !v.speakerKey) v.speakerKey = normSp(v.speaker);
     S.penuh = list;
@@ -955,7 +958,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=43' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=44' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
