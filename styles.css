@@ -335,7 +335,7 @@ html[data-theme="dark"] .seg button[aria-pressed="true"], html[data-theme="dark"
 .follow-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--ink); text-decoration: none; }
 .follow-row + .follow-row { border-top: 1px solid var(--line); }
 .follow-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
-.follow-ic svg { width: 24px; height: 24px; }
+.follow-ic svg { width: 24px; height: 24px; stroke: none; } /* tanpa garis luar dari peraturan svg umum */
 .follow-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .follow-tx b { font-size: 15px; }
 .follow-tx small { font-size: 12.5px; color: var(--muted); }
@@ -510,3 +510,61 @@ html[data-theme="dark"] .zk-tasbih { box-shadow: 0 0 0 1px #2C2C2C; }
 .zk-strip button::before { content: ""; height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); transition: background .2s, height .2s; }
 .zk-strip button.done::before { background: var(--red); }
 .zk-strip button.cur::before { background: #fff; height: 6px; }
+
+/* ---------- Mod cerah: kad zikir, kiblat & mod bacaan ikut tema (bukan sentiasa gelap) ---------- */
+html[data-theme="light"] .zk-home { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 2px 10px rgba(0,0,0,.05); }
+html[data-theme="light"] .zk-hs { color: var(--muted); }
+html[data-theme="light"] .zk-home .zk-go { color: var(--muted); }
+html[data-theme="light"] .zk-home.all .zk-go { color: #2E9B53; }
+
+html[data-theme="light"] .kb-card { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+html[data-theme="light"] .kb-status { color: var(--ink-2); }
+html[data-theme="light"] .kb-status.ok { color: #2E9B53; }
+html[data-theme="light"] .kb-status.warn { color: #A15C00; }
+html[data-theme="light"] .kb-rose { border-color: #ECEAE6; }
+html[data-theme="light"] .kb-dial.ok .kb-rose { border-color: #2FBF71; }
+html[data-theme="light"] .kb-ticks { stroke: rgba(0,0,0,.25); }
+html[data-theme="light"] .kb-ticks .mj { stroke: rgba(0,0,0,.6); }
+html[data-theme="light"] .kb-lbl i { color: var(--ink-2); }
+html[data-theme="light"] .kb-lbl.n i { color: var(--red-text); }
+html[data-theme="light"] .kb-kaaba i { box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgba(0,0,0,.15); }
+html[data-theme="light"] .kb-stats div, html[data-theme="light"] .kb-tip { box-shadow: 0 0 0 1px var(--line); }
+
+html[data-theme="light"] .zk-tasbih { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+html[data-theme="light"] .zk-tic svg { color: #E0A100; }
+html[data-theme="light"] .zk-track { stroke: #ECEAE6; }
+
+html[data-theme="light"] .zk-focus { background: var(--bg); color: var(--ink); }
+html[data-theme="light"] .zk-fbar span { color: var(--muted); }
+html[data-theme="light"] .zk-x { color: var(--ink); }
+html[data-theme="light"] .zk-fcard { background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+html[data-theme="light"] .zk-fcard.done { background: var(--ok-bg); box-shadow: 0 0 0 1px var(--ok-line); }
+html[data-theme="light"] .zk-fcard .zk-ar { color: var(--ink); }
+html[data-theme="light"] .zk-fcard .zk-tr { color: var(--muted); }
+html[data-theme="light"] .zk-fcard .zk-ms { color: var(--ink-2); }
+html[data-theme="light"] .zk-hint { color: var(--muted); }
+html[data-theme="light"] .zk-nav { border-color: var(--line-2); color: var(--ink); }
+html[data-theme="light"] .zk-finb .muted { color: var(--muted); }
+html[data-theme="light"] .zk-finb .zk-ar { color: var(--ink); }
+html[data-theme="light"] .zk-sec { border-color: var(--line-2); color: var(--ink); }
+html[data-theme="light"] .zk-opt-btn.on { background: var(--soft); }
+html[data-theme="light"] .zk-opts button { border-color: var(--line-2); color: var(--ink); }
+html[data-theme="light"] .zk-opts button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+html[data-theme="light"] .zk-rnote { color: var(--muted); }
+html[data-theme="light"] .zk-more { border-top-color: var(--line); }
+html[data-theme="light"] .zk-more summary { color: var(--ink-2); }
+html[data-theme="light"] .zk-more p { color: var(--ink-2); }
+html[data-theme="light"] .zk-more .zk-src { color: var(--muted); }
+html[data-theme="light"] .zk-fin .zk-streak { background: var(--card); border-color: var(--line); color: var(--ink); }
+html[data-theme="light"] .zk-fin .zk-streak small, html[data-theme="light"] .zk-fin .zk-days small { color: var(--muted); }
+html[data-theme="light"] .zk-fin .zk-days li.today small { color: var(--ink); }
+html[data-theme="light"] .zk-fin .zk-dd { background: var(--card); }
+html[data-theme="light"] .zk-fin .zk-dd i { background: var(--soft); }
+html[data-theme="light"] .zk-fin .zk-dd i.on { background: var(--red); }
+html[data-theme="light"] .zk-fin .zk-fl { background: var(--soft); }
+html[data-theme="light"] .zk-ring { color: var(--ink); }
+html[data-theme="light"] .zk-rbg { fill: var(--card); stroke: #ECEAE6; }
+html[data-theme="light"] .zk-ring small { color: var(--muted); }
+html[data-theme="light"] .zk-strip button::before { background: var(--line-2); }
+html[data-theme="light"] .zk-strip button.done::before { background: var(--red); }
+html[data-theme="light"] .zk-strip button.cur::before { background: var(--ink); }

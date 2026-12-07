@@ -684,13 +684,13 @@
   function sysDark() {
     try { return typeof window.PTNative?.systemDark === 'function' ? !!window.PTNative.systemDark() : !!DARK_MQ?.matches; } catch { return false; }
   }
-  // Warna bar status telefon (app Android) ikut tema; mod zikir sentiasa gelap.
+  // Warna bar status telefon (app Android) ikut tema; mod bacaan zikir ikut latar skrinnya.
   function syncBars() {
     const dark = document.documentElement.dataset.theme === 'dark';
     const focus = document.body.classList.contains('zk-on');
-    const c = focus ? '#0E0E0E' : dark ? '#141414' : '#FFFFFF';
+    const c = dark ? (focus ? '#0E0E0E' : '#141414') : (focus ? '#F6F5F3' : '#FFFFFF');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
-    try { window.PTNative?.setBars?.(c, !focus && !dark); } catch { /* app versi lama */ }
+    try { window.PTNative?.setBars?.(c, !dark); } catch { /* app versi lama */ }
   }
   function applyTheme() {
     const t = themePref();
@@ -952,7 +952,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=39' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=40' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
