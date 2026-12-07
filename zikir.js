@@ -13,7 +13,7 @@ window.Zikir = (() => {
   // Zikir pagi: selepas Subuh hingga sebelum Asar; zikir petang: selepas Asar hingga malam.
   const auto = () => { const h = hourMY(); return h >= 4 && h < 16 ? 'pagi' : 'petang'; };
   const MODES = ['pagi', 'petang'];
-  const name = (m) => (m === 'pagi' ? L('Zikir pagi', 'Morning Adhkar') : L('Zikir petang', 'Evening Adhkar'));
+  const name = (m) => (m === 'pagi' ? L('Zikir Pagi', 'Morning Adhkar') : L('Zikir Petang', 'Evening Adhkar'));
 
   const items = (m) => DATA.filter((x) => x.w === 'both' || x.w === m);
   const f = (x, k, m) => (x[k] && typeof x[k] === 'object' ? x[k][m] : x[k]);
