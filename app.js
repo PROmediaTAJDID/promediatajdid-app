@@ -558,7 +558,7 @@
           <a class="act" href="${ytUrl(live[0].id)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Buka YouTube</a>
         </div>${live.length > 1 ? `<div class="list">${live.slice(1).map(row).join('')}</div>` : ''}</section>` : S.liveChecking ? '<p class="note" style="margin:0">Menyemak siaran langsung…</p>' : `
         <div class="note"><p style="margin:0 0 10px">Tiada siaran langsung sekarang. Bila PROmediaTAJDID mula live, siaran akan terus dimainkan di sini.</p>
-        <a class="btn" href="https://www.youtube.com/channel/${esc(S.data?.channels?.find((c) => c.key === 'full')?.id || '')}/live" target="_blank" rel="noopener"><span class="badge" style="padding:2px 6px"><span class="dot"></span>LIVE</span>Semak di YouTube</a></div>`}
+        <a class="btn" href="https://www.youtube.com/channel/${esc(S.data?.channels?.find((c) => c.key === 'full')?.id || '')}/live" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="#fff" stroke="none"/><path d="M10 8.8v6.4l5.6-3.2z" fill="#D7261E" stroke="none"/></svg>Semak di YouTube</a></div>`}
       <div id="live-results">${liveResults()}</div>
       ${updatedLine()}
     </div>`;
@@ -958,7 +958,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=46' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=47' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
