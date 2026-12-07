@@ -8,12 +8,20 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP_ID = process.env.ONESIGNAL_APP_ID || '500371b2-d766-424b-a4e7-c896d8019dda';
 const KEY = process.env.ONESIGNAL_API_KEY;
 const SITE = 'https://app.promediatajdid.tv/';
 const MAX_EACH = 4; // lebih dari ini -> satu notifikasi ringkasan
+
+// UUID tetap dari teks: notifikasi live guna kunci yang sama dengan Worker pt-push (semakan setiap 2 minit),
+// jadi OneSignal tidak hantar dua kali walaupun kedua-duanya mengesan siaran yang sama.
+function uuidOf(s) {
+  const h = createHash('sha1').update(s).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
 
 // Thumbnail video untuk notifikasi: maxresdefault (1280x720) jika ada, jika tidak hqdefault (sentiasa ada).
 async function thumb(id) {
@@ -23,7 +31,7 @@ async function thumb(id) {
   return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 }
 
-async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id, vid }) {
+async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id, vid, idem }) {
   const img = await thumb(vid);
   const res = await fetch('https://api.onesignal.com/notifications?c=push', {
     method: 'POST',
@@ -31,6 +39,7 @@ async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id, vid }) {
     body: JSON.stringify({
       app_id: APP_ID,
       target_channel: 'push',
+      idempotency_key: idem ? uuidOf(idem) : undefined,
       filters: [{ field: 'tag', key: tag, relation: '=', value: '1' }],
       headings: { en: headEn.toUpperCase(), ms: headMs.toUpperCase() },
       contents: { en: bodyEn, ms: bodyMs },
@@ -93,7 +102,7 @@ async function main() {
   }
   for (const { v, kind } of lives.slice(0, MAX_EACH)) {
     const on = kind === 'live';
-    await send({ tag: 'live', id: v.id + (on ? '-on' : ''), headMs: on ? 'PROmediaTAJDID sedang live' : 'Siaran langsung dijadualkan', headEn: on ? 'PROmediaTAJDID is live now' : 'Live broadcast scheduled', bodyMs: v.title, bodyEn: v.title, url: SITE + '#live', vid: v.id });
+    await send({ tag: 'live', id: v.id + (on ? '-on' : ''), headMs: on ? 'PROmediaTAJDID sedang live' : 'Siaran langsung dijadualkan', headEn: on ? 'PROmediaTAJDID is live now' : 'Live broadcast scheduled', bodyMs: v.title, bodyEn: v.title, url: SITE + '#live', vid: v.id, idem: `pt-live-${v.id}-${on ? 'on' : 'up'}` });
   }
   if (!vids.length && !lives.length) console.log('Tiada video atau siaran baru.');
 }

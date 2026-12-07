@@ -958,7 +958,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=44' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=45' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1135,8 +1135,38 @@
       });
     });
   }
+  // Status live dari Worker pt-push (semak YouTube setiap 2 minit). data/videos.json dikemas kini oleh GitHub,
+  // yang kadang-kadang lewat 1–2 jam, jadi siaran baru / jadual baru diambil terus dari sini.
+  const LIVE_API = 'https://push.promediatajdid.tv/live';
+  const ymdOf = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
+  const liveTitle = (t) => String(t || '').replace(/^\s*\(?\s*\u{1F534}?\s*live\s*\)?\s*/iu, '').replace(/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\s*/, '').trim() || t;
+  async function syncLiveServer() {
+    let j;
+    try {
+      const r = await fetch(LIVE_API, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
+      if (!r.ok) return;
+      j = await r.json();
+    } catch { return; }
+    if (!Array.isArray(j.live) || !Array.isArray(j.upcoming)) return;
+    const on = new Set(j.live.map((x) => x.id));
+    for (const x of [...j.live, ...j.upcoming]) {
+      const state = on.has(x.id) ? 'live' : 'upcoming';
+      let v = S.byId.get(x.id);
+      if (!v) {
+        v = { id: x.id, ch: 'full', rawTitle: x.title, title: liveTitle(x.title), published: x.published, embed: true, live: state,
+          date: ymdOf(x.scheduled || x.start || x.published || Date.now()), scheduled: x.scheduled || undefined };
+        S.videos.unshift(v); S.byId.set(v.id, v);
+      } else {
+        v.live = state;
+        if (x.scheduled) v.scheduled = x.scheduled;
+      }
+    }
+    for (const v of S.videos) if (v.live === 'live' && !on.has(v.id)) v.live = 'recorded';
+  }
+
   async function checkLive() {
     if (document.hidden || S.liveBusy || !S.data) return;
+    S.liveBusy = true; await syncLiveServer(); S.liveBusy = false;
     const cands = liveCandidates();
     const before = S.liveId;
     if (!cands.length) { S.liveId = null; S.liveChecking = false; if (before) render(); return; }
