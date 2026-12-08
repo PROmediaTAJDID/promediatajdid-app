@@ -585,3 +585,9 @@ html[data-theme="light"] .solat-next .cd { background: var(--tint); color: var(-
 html[data-theme="light"] .solat-five { background: var(--soft-2); }
 html[data-theme="light"] .solat-five li.on { background: var(--red); color: #fff; }
 html[data-theme="light"] .solat-five li.on span { color: rgba(255,255,255,.85); }
+
+/* Senarai "Live sekarang" (beberapa siaran serentak) */
+.live-row { background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 12px; padding: 4px; margin: -4px; width: calc(100% + 8px); }
+.live-row.on { background: var(--tint); }
+.live-row .thumb::after { content: 'LIVE'; position: absolute; left: 6px; bottom: 6px; background: var(--red); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .6px; padding: 2px 6px; border-radius: 4px; }
+.live-row .m.now { color: var(--red); font-weight: 700; }

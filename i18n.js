@@ -14,7 +14,7 @@ window.I18N = (() => {
     'Kuliah terbaru': 'Latest lectures', 'Lihat semua': 'See all', 'Sambung tonton': 'Continue watching',
     'Siri kuliah': 'Lecture series', 'Semua playlist': 'All playlists', 'Kuliah': 'Lecture',
     'Akan datang': 'Upcoming', 'Rakaman live': 'Live recording', 'Rakaman live terkini': 'Latest live recordings',
-    'SEDANG LIVE': 'LIVE NOW', 'LIVE AKAN DATANG': 'UPCOMING LIVE', 'Sedang berlangsung': 'Live now',
+    'SEDANG LIVE': 'LIVE NOW', 'Live sekarang': 'Live now', 'Sedang dimainkan': 'Now playing', 'LIVE AKAN DATANG': 'UPCOMING LIVE', 'Sedang berlangsung': 'Live now',
     'Semua': 'All', 'Disimpan': 'Saved', 'Simpan': 'Save', 'Lain-lain': 'Others',
     'Kongsi': 'Share', 'Buka YouTube': 'Open YouTube', 'Skrin tonton': 'Watch screen', 'Tonton di YouTube': 'Watch on YouTube',
     'Semak di YouTube': 'Check on YouTube', 'Tambah ke kalendar': 'Add to calendar', 'Kandungan playlist': 'Playlist contents',
@@ -85,7 +85,7 @@ window.I18N = (() => {
   const SUB = [
     [/(\d+) minit lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 hours ago'], [/(\d+) hari lalu/g, '$1 days ago'],
     [/(\d+) minggu lalu/g, '$1 weeks ago'], [/(\d+) bulan lalu/g, '$1 months ago'], [/(\d+) tahun lalu/g, '$1 years ago'],
-    [/\b1 (hour|day|week|month|year)s ago/g, '1 $1 ago'], [/akan datang/g, 'upcoming'], [/ tontonan/g, ' views'],
+    [/\b1 (hour|day|week|month|year)s ago/g, '1 $1 ago'], [/akan datang/g, 'upcoming'], [/ tontonan/g, ' views'], [/ sedang menonton/g, ' watching'],
     [/Sedang berlangsung/g, 'Live now'], [/✓ Ditonton/g, '✓ Watched'], [/Siri terkini:/g, 'Latest episode:'],
     [/(\d+)\/(\d+) ditonton/g, '$1/$2 watched'], [/ kuliah\b/g, ' lectures'], [/ video · main berturut-turut/g, ' videos · plays in order'],
     [/Senarai dikemas kini/g, 'List updated'], [/Tonton seterusnya/g, 'Watch next'], [/Tonton semula/g, 'Watch again'],

@@ -132,6 +132,11 @@
   const full = () => S.videos.filter((v) => v.ch === 'full' && v.live !== 'upcoming');
   const clips = () => S.videos.filter((v) => v.ch === 'short');
   const liveNow = () => S.videos.filter((v) => v.id === S.liveId || (v.live === 'live' && S.liveId === undefined));
+  // Semua siaran yang sedang live (boleh 2-4 serentak), ikut masa mula; mainLive = yang dimainkan di tab Live.
+  const allLive = () => S.videos.filter((v) => v.ch === 'full' && (v.live === 'live' || v.id === S.liveId))
+    .sort((a, b) => (Date.parse(a.start || a.published || 0) || 0) - (Date.parse(b.start || b.published || 0) || 0));
+  const mainLive = () => { const p = S.livePick && allLive().find((v) => v.id === S.livePick); return p ? [p] : liveNow(); };
+  const watching = (v) => v.viewers != null ? `${fmtViews(v.viewers)} sedang menonton` : '';
   const upcoming = () => S.videos.filter((v) => v.live === 'upcoming' && v.id !== S.liveId && (v.scheduled ? Date.parse(v.scheduled) > Date.now() - 3 * 3600e3 : (v.date || '') >= todayMY()))
     .sort((a, b) => (a.scheduled || a.date || '').localeCompare(b.scheduled || b.date || ''));
 
@@ -542,8 +547,30 @@
   }
   function liveSearch() { const box = document.getElementById('live-results'); if (box) box.innerHTML = liveResults(); }
 
+  function liveNowList(cur) {
+    const all = allLive();
+    if (all.length < 2) return '';
+    return `<section class="sec"><h2 class="h-sec">Live sekarang</h2><div class="list">${all.map((v) => {
+      const on = cur && v.id === cur.id;
+      return `<button type="button" class="row live-row${on ? ' on' : ''}" data-act="live-pick" data-id="${esc(v.id)}">${thumbBox(v)}<div><div class="t">${esc(ttl(v))}</div>` +
+        `<div class="m">${esc([v.speaker, watching(v)].filter(Boolean).join(' · '))}</div>` +
+        `${on ? '<div class="m now">Sedang dimainkan</div>' : ''}</div></button>`;
+    }).join('')}</div></section>`;
+  }
+
+  // Kemas kini bilangan penonton / senarai tanpa memulakan semula pemain video.
+  function refreshLiveList() {
+    const old = document.querySelector('.live-row')?.closest('section');
+    const cur = mainLive()[0];
+    const html = liveNowList(cur);
+    if (old) { if (html) old.outerHTML = html; else old.remove(); }
+    else if (html) render();
+    const w = document.getElementById('live-viewers');
+    if (w && cur) w.textContent = watching(cur);
+  }
+
   function pageLive() {
-    const live = liveNow();
+    const live = mainLive();
     const up = upcoming();
     if (!S.liveAll) loadLive().then(() => { if (current() === 'live' && document.activeElement?.type !== 'search') render(); else liveSearch(); }).catch(() => {});
     return `<div class="stack">
@@ -551,14 +578,14 @@
       ${searchBox('live-q', S.liveQ, 'Cari siaran live atau penceramah', 'Cari siaran live')}
       ${liveChips()}
       ${live.length ? `<section class="sec"><div class="player-wrap live-wrap"><div id="yt"></div></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${badge(live[0])}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${badge(live[0])}<span class="muted" id="live-viewers" style="font-size:13px;font-weight:600">${esc(watching(live[0]))}</span></div>
         <h2 class="watch-title">${esc(ttl(live[0]))}</h2>
         <p class="muted" style="margin:0">${esc(live[0].speaker || 'PROmediaTAJDID')}</p>
         <div class="actions">
           <a class="act" href="#tonton/${esc(live[0].id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="m10 9 5 3-5 3z"/></svg>Skrin tonton</a>
           <a class="act" href="https://wa.me/?text=${encodeURIComponent('SEDANG LIVE: ' + live[0].title + '\n' + appUrl('#live'))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z"/></svg>Kongsi</a>
           <a class="act" href="${ytUrl(live[0].id)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Buka YouTube</a>
-        </div>${live.length > 1 ? `<div class="list">${live.slice(1).map(row).join('')}</div>` : ''}</section>` : S.liveChecking ? '<p class="note" style="margin:0">Menyemak siaran langsung…</p>' : `
+        </div></section>${liveNowList(live[0])}` : S.liveChecking ? '<p class="note" style="margin:0">Menyemak siaran langsung…</p>' : `
         <div class="note"><p style="margin:0 0 10px">Tiada siaran langsung sekarang. Bila PROmediaTAJDID mula live, siaran akan terus dimainkan di sini.</p>
         <a class="btn" href="https://www.youtube.com/channel/${esc(S.data?.channels?.find((c) => c.key === 'full')?.id || '')}/live" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="#fff" stroke="none"/><path d="M10 8.8v6.4l5.6-3.2z" fill="#D7261E" stroke="none"/></svg>Semak di YouTube</a></div>`}
       <div id="live-results">${liveResults()}</div>
@@ -961,7 +988,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=50' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=51' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1022,7 +1049,7 @@
     window.scrollTo(0, 0);
     if (r.startsWith('tonton/')) mountPlayer(r.slice(7));
     if (r.startsWith('playlist/') && S.pl.has(r.slice(9))) mountPlaylist(r.slice(9));
-    if (r === 'live' && liveNow()[0]) mountPlayer(liveNow()[0].id, 'live', { autoplay: 1 });
+    if (r === 'live' && mainLive()[0]) mountPlayer(mainLive()[0].id, 'live', { autoplay: 1 });
     if (r === 'utama' && window.Solat) Solat.fill();
     if (r === 'zon' && window.Solat) Solat.zoneList();
     livePill();
@@ -1044,6 +1071,7 @@
     else if (act === 'klip-filter') { S.klipFilter = b.dataset.key; S.klipShown = 60; render(); }
     else if (act === 'live-filter') { S.liveFilter = b.dataset.key; S.liveShown = 60; render(); }
     else if (act === 'live-more') { S.liveShown += 100; liveSearch(); }
+    else if (act === 'live-pick') { S.livePick = b.dataset.id; render(); }
     else if (act === 'klip-more') { S.klipShown += 100; document.getElementById('klip-results').innerHTML = klipResults(); }
     else if (act === 'zon-gps') Solat.gps();
     else if (act === 'lang') {
@@ -1147,10 +1175,10 @@
     let j;
     try {
       const r = await fetch(LIVE_API, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
-      if (!r.ok) return;
+      if (!r.ok) return false;
       j = await r.json();
-    } catch { return; }
-    if (!Array.isArray(j.live) || !Array.isArray(j.upcoming)) return;
+    } catch { return false; }
+    if (!Array.isArray(j.live) || !Array.isArray(j.upcoming)) return false;
     const on = new Set(j.live.map((x) => x.id));
     for (const x of [...j.live, ...j.upcoming]) {
       const state = on.has(x.id) ? 'live' : 'upcoming';
@@ -1163,13 +1191,27 @@
         v.live = state;
         if (x.scheduled) v.scheduled = x.scheduled;
       }
+      v.viewers = x.viewers ?? null; v.start = x.start || null;
     }
     for (const v of S.videos) if (v.live === 'live' && !on.has(v.id)) v.live = 'recorded';
+    return true;
   }
 
   async function checkLive() {
     if (document.hidden || S.liveBusy || !S.data) return;
-    S.liveBusy = true; await syncLiveServer(); S.liveBusy = false;
+    S.liveBusy = true; const server = await syncLiveServer(); S.liveBusy = false;
+    if (server) {
+      // Pelayan (YouTube API) ialah sumber rasmi: tiada semakan pemain di telefon.
+      const before = S.liveId, was = S.liveChecking;
+      const all = allLive().filter((v) => v.live === 'live');
+      S.liveId = all.find((v) => v.id === before)?.id || all[0]?.id || null;
+      S.liveChecking = false;
+      if (S.liveId && S.liveId !== before) notifyLiveStart(S.liveId);
+      const r = current();
+      if ((r === 'live' || r === 'utama') && (before !== S.liveId || was)) render();
+      else { if (r === 'live') refreshLiveList(); livePill(); }
+      return;
+    }
     const cands = liveCandidates();
     const before = S.liveId;
     if (!cands.length) { const was = S.liveChecking; S.liveId = null; S.liveChecking = false; if (before || (was && current() === 'live')) render(); return; }
