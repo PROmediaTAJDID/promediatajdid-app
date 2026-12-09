@@ -4,7 +4,7 @@
   const LOC = window.I18N?.loc || 'ms-MY';
   const EN = window.I18N?.lang === 'en';
   const view = document.getElementById('view');
-  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', shown: 60 }, klipFilter: 'semua', klipQ: '', klip: null, klipShown: 60, liveQ: '', liveArc: [], liveAll: null, liveShown: 60, liveFilter: 'semua', penuh: null, pls: null, plQ: '', pl: new Map(), views: null, lastTab: null };
+  const S = { data: null, videos: [], byId: new Map(), series: [], lib: { q: '', filter: 'semua', shown: 60 }, klipFilter: 'semua', klipQ: '', postQ: '', klip: null, klipShown: 60, liveQ: '', liveArc: [], liveAll: null, liveShown: 60, liveFilter: 'semua', penuh: null, pls: null, plQ: '', pl: new Map(), views: null, lastTab: null };
   let player = null;
   let tick = null;
 
@@ -502,14 +502,24 @@
     return S.posts;
   }
   const postImg = (u, size) => String(u).replace(/=s\d+(-[^/]*)?$/, `=s${size}$1`).replace(/=s\d+-c-/, `=s${size}-c-`);
-  function postText(runs) {
+  // Carian post: setiap perkataan mesti ada (tidak kira huruf besar/kecil)
+  const postWords = () => S.postQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const postHay = (p) => `${(p.text || []).map((r) => r.t).join('')} ${p.video?.title || ''} ${(p.poll?.choices || []).join(' ')}`.toLowerCase();
+  const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function hl(t, words) {
+    if (!words.length) return esc(t);
+    const re = new RegExp(`(${words.map(reEsc).join('|')})`, 'gi');
+    return String(t).split(re).map((x, i) => (i % 2 ? `<mark>${esc(x)}</mark>` : esc(x))).join('');
+  }
+  function postText(runs, words = []) {
     return (runs || []).map((r) => r.u
-      ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>`
-      : esc(r.t)).join('');
+      ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${hl(r.t, words)}</a>`
+      : hl(r.t, words)).join('');
   }
   function postCard(p) {
+    const words = postWords();
     const len = (p.text || []).reduce((n, r) => n + r.t.length, 0);
-    const long = len > 280;
+    const long = len > 280 && !words.length; // semasa mencari: tunjuk teks penuh supaya perkataan dicari kelihatan
     const imgs = p.images || [];
     const media = imgs.length === 1
       ? `<div class="post-img"><img src="${esc(postImg(imgs[0], 800))}" alt="" loading="lazy"></div>`
@@ -518,7 +528,7 @@
     const poll = p.poll ? `<ul class="post-poll">${p.poll.choices.map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="muted" style="margin:6px 0 0;font-size:13px">${esc(p.poll.votes || '')} · Undi di YouTube</p>` : '';
     return `<article class="post" data-pid="${esc(p.id)}">
       <header class="post-h"><img src="icons/icon-192.png" alt="" width="36" height="36"><div><b>PROmediaTAJDID</b><small>${esc(rel(p.at))}</small></div></header>
-      ${len ? `<div class="post-tx${long ? ' clamp' : ''}">${postText(p.text)}</div>${long ? '<button type="button" class="post-more" data-act="post-more">Baca lagi</button>' : ''}` : ''}
+      ${len ? `<div class="post-tx${long ? ' clamp' : ''}">${postText(p.text, words)}</div>${long ? '<button type="button" class="post-more" data-act="post-more">Baca lagi</button>' : ''}` : ''}
       ${media}${video}${poll}
       <footer class="post-f"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10zM7 10l4-8c1.7 0 3 1.3 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.6 21H7"/></svg>${esc(p.likes || '0')}</span>
       <a href="https://www.youtube.com/post/${esc(p.id)}" target="_blank" rel="noopener">Buka di YouTube</a></footer>
@@ -547,6 +557,16 @@
     return inner ? `<section class="sec" id="home-posts">${inner}</section>` : '';
   }
 
+  function postResults() {
+    const words = postWords();
+    const all = words.length ? S.posts.filter((p) => { const h = postHay(p); return words.every((w) => h.includes(w)); }) : S.posts;
+    if (!all.length) return `<p class="empty">${words.length ? 'Tiada post sepadan.' : 'Belum ada post.'}</p>`;
+    const n = S.postShown || 15;
+    const list = all.slice(0, n);
+    return (words.length ? `<p class="muted" style="margin:0 0 10px">${all.length.toLocaleString(LOC)} post</p>` : '') +
+      `<div class="posts">${list.map(postCard).join('')}</div>` +
+      (all.length > n ? `<button type="button" class="btn ghost more-btn" data-act="post-show">Tunjuk lagi (${(all.length - n).toLocaleString(LOC)} lagi)</button>` : '');
+  }
   function pagePost() {
     if (!S.posts) {
       loadPosts().then(() => {
@@ -557,11 +577,9 @@
         .catch(() => { if (current() === 'post') view.innerHTML = `<div class="stack">${subTabs('post')}<p class="empty">Post tidak dapat dimuatkan. Semak sambungan internet.</p></div>`; });
       return `<div class="stack">${subTabs('post')}<p class="loading">Memuatkan post…</p></div>`;
     }
-    const n = S.postShown || 15;
-    const list = S.posts.slice(0, n);
     return `<div class="stack">${subTabs('post')}
-      ${list.length ? `<div class="posts">${list.map(postCard).join('')}</div>` : '<p class="empty">Belum ada post.</p>'}
-      ${S.posts.length > n ? `<button type="button" class="btn ghost more-btn" data-act="post-show">Tunjuk lagi (${(S.posts.length - n).toLocaleString(LOC)} lagi)</button>` : ''}
+      ${searchBox('post-q', S.postQ, 'Cari dalam post', 'Cari post')}
+      <div id="post-results">${postResults()}</div>
     </div>`;
   }
 
@@ -1078,7 +1096,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=56' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=57' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1086,7 +1104,7 @@
     // pautan notifikasi #post/ID -> buka senarai Post dan tatal ke post itu
     if (current().startsWith('post/')) {
       const id = current().slice(5);
-      S.postFocus = id;
+      S.postFocus = id; S.postQ = '';
       const i = (S.posts || []).findIndex((x) => x.id === id);
       if (i >= (S.postShown || 15)) S.postShown = i + 5;
       history.replaceState(null, '', '#post');
@@ -1174,11 +1192,11 @@
     else if (act === 'live-pick') { S.livePick = b.dataset.id; render(); }
     else if (act === 'post-open') {
       const i = (S.posts || []).findIndex((x) => x.id === b.dataset.pid);
-      S.postFocus = b.dataset.pid; if (i >= (S.postShown || 15)) S.postShown = i + 5;
+      S.postFocus = b.dataset.pid; S.postQ = ''; if (i >= (S.postShown || 15)) S.postShown = i + 5;
       return; // pautan #post meneruskan navigasi
     }
     else if (act === 'post-more') { b.previousElementSibling?.classList.remove('clamp'); b.remove(); }
-    else if (act === 'post-show') { const y = window.scrollY; S.postShown = (S.postShown || 15) + 15; render(); window.scrollTo(0, y); }
+    else if (act === 'post-show') { S.postShown = (S.postShown || 15) + 15; document.getElementById('post-results').innerHTML = postResults(); }
     else if (act === 'klip-more') { S.klipShown += 100; document.getElementById('klip-results').innerHTML = klipResults(); }
     else if (act === 'zon-gps') Solat.gps();
     else if (act === 'lang') {
@@ -1215,6 +1233,7 @@
   });
   view.addEventListener('input', (e) => {
     if (e.target.id === 'zon-q') { Solat.zoneList(e.target.value); return; }
+    if (e.target.id === 'post-q') { S.postQ = e.target.value; S.postShown = 15; document.getElementById('post-results').innerHTML = postResults(); return; }
     if (e.target.id === 'klip-q') { S.klipQ = e.target.value; S.klipShown = 60; document.getElementById('klip-results').innerHTML = klipResults(); return; }
     if (e.target.id === 'live-q') { S.liveQ = e.target.value; S.liveShown = 60; liveSearch(); return; }
     if (e.target.id === 'pl-q') { S.plQ = e.target.value; document.getElementById('pl-results').innerHTML = plResults(); return; }

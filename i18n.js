@@ -10,7 +10,7 @@ window.I18N = (() => {
   // Padanan tepat (seluruh teks / atribut)
   const D = {
     'Utama': 'Home', 'Penuh': 'Full', 'Klip': 'Clips', 'Tetapan': 'Settings',
-    'Kuliah Penuh': 'Full Lectures', 'Media': 'Media', 'Post': 'Posts', 'Post terkini': 'Latest posts', 'Undian': 'Poll', 'Baca lagi': 'Read more', 'Buka di YouTube': 'Open on YouTube', 'Tonton video': 'Watch video', 'Memuatkan post…': 'Loading posts…', 'Belum ada post.': 'No posts yet.', 'Post tidak dapat dimuatkan. Semak sambungan internet.': 'Posts could not be loaded. Check your internet connection.', 'Semua Kuliah': 'All Lectures', 'Klip Pendek': 'Short Clips',
+    'Kuliah Penuh': 'Full Lectures', 'Media': 'Media', 'Post': 'Posts', 'Post terkini': 'Latest posts', 'Undian': 'Poll', 'Cari dalam post': 'Search posts', 'Cari post': 'Search posts', 'Tiada post sepadan.': 'No matching posts.', 'Baca lagi': 'Read more', 'Buka di YouTube': 'Open on YouTube', 'Tonton video': 'Watch video', 'Memuatkan post…': 'Loading posts…', 'Belum ada post.': 'No posts yet.', 'Post tidak dapat dimuatkan. Semak sambungan internet.': 'Posts could not be loaded. Check your internet connection.', 'Semua Kuliah': 'All Lectures', 'Klip Pendek': 'Short Clips',
     'Kuliah terbaru': 'Latest lectures', 'Lihat semua': 'See all', 'Sambung tonton': 'Continue watching',
     'Siri kuliah': 'Lecture series', 'Semua playlist': 'All playlists', 'Kuliah': 'Lecture',
     'Akan datang': 'Upcoming', 'Rakaman live': 'Live recording', 'Rakaman live terkini': 'Latest live recordings',
@@ -85,7 +85,7 @@ window.I18N = (() => {
   const SUB = [
     [/(\d+) minit lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 hours ago'], [/(\d+) hari lalu/g, '$1 days ago'],
     [/(\d+) minggu lalu/g, '$1 weeks ago'], [/(\d+) bulan lalu/g, '$1 months ago'], [/(\d+) tahun lalu/g, '$1 years ago'],
-    [/\b1 (hour|day|week|month|year)s ago/g, '1 $1 ago'], [/akan datang/g, 'upcoming'], [/ tontonan/g, ' views'], [/ sedang menonton/g, ' watching'], [/ · Undi di YouTube/g, ' · Vote on YouTube'],
+    [/\b1 (hour|day|week|month|year)s ago/g, '1 $1 ago'], [/akan datang/g, 'upcoming'], [/ tontonan/g, ' views'], [/ sedang menonton/g, ' watching'], [/^([\d,.]+) post$/, '$1 posts'], [/ · Undi di YouTube/g, ' · Vote on YouTube'],
     [/Sedang berlangsung/g, 'Live now'], [/✓ Ditonton/g, '✓ Watched'], [/Siri terkini:/g, 'Latest episode:'],
     [/(\d+)\/(\d+) ditonton/g, '$1/$2 watched'], [/ kuliah\b/g, ' lectures'], [/ video · main berturut-turut/g, ' videos · plays in order'],
     [/Senarai dikemas kini/g, 'List updated'], [/Tonton seterusnya/g, 'Watch next'], [/Tonton semula/g, 'Watch again'],
