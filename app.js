@@ -798,6 +798,9 @@
     return p;
   };
   const NOTIF = 'Notification' in window && 'serviceWorker' in navigator;
+  // iPhone/iPad: notifikasi web hanya ada bila app dibuka dari ikon Skrin Utama (bukan dalam Safari)
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const perm = () => (NJS ? String(window.PTNative.permission()) : NOTIF ? Notification.permission : 'unsupported');
 
   // Keadaan dikongsi dengan service worker (semakan latar belakang) melalui Cache Storage.
@@ -1003,7 +1006,9 @@
     const p = prefs();
     const pm = perm();
     const wantsNotif = p.solat || p.video || p.live;
-    const permNote = pm === 'unsupported' ? '<p class="note">Telefon ini tidak menyokong notifikasi.</p>'
+    const shareIcon = '<svg class="ios-share" viewBox="0 0 24 24" aria-label="Kongsi"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 11v9h14v-9"/></svg>';
+    const permNote = IOS && !STANDALONE && !NJS ? `<div class="note ios-note"><b>Notifikasi di iPhone</b><ol><li>Tekan butang Kongsi ${shareIcon} di bawah skrin Safari.</li><li>Pilih <b>Tambah ke Skrin Utama</b>, kemudian tekan <b>Tambah</b>.</li><li>Buka app dari ikon PROmediaTAJDID di Skrin Utama, kemudian hidupkan notifikasi di sini.</li></ol></div>`
+      : pm === 'unsupported' ? '<p class="note">Telefon ini tidak menyokong notifikasi.</p>'
       : pm === 'denied' ? '<p class="note">Notifikasi disekat untuk app ini. Benarkan dalam tetapan telefon.</p>' + (NJS ? '<button type="button" class="btn ghost" data-act="notif-settings">Buka tetapan notifikasi</button>' : '')
       : pm === 'default' && wantsNotif ? '<button type="button" class="btn" data-act="notif-allow">Benarkan notifikasi</button>'
       // Web (terutama iPhone): kebenaran ada tetapi langganan pelayan belum aktif -> perlu tekan butang (iPhone mahu tekanan pengguna)
@@ -1096,7 +1101,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=57' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=58' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }

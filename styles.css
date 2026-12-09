@@ -628,3 +628,7 @@ html[data-theme="light"] .solat-five li.on span { color: rgba(255,255,255,.85); 
 .ptile.noimg .ptile-tx { -webkit-line-clamp: 9; font-size: 14.5px; }
 .ptile .m { font-size: 12px; color: var(--muted); padding: 0 2px; }
 .post-tx mark { background: #FFD54A; color: #111; border-radius: 3px; padding: 0 1px; }
+.ios-note b { display: block; margin-bottom: 6px; }
+.ios-note ol b { display: inline; margin: 0; }
+.ios-note ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.ios-share { width: 18px; height: 18px; vertical-align: -3px; fill: none; stroke: var(--blue, #0A84FF); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
