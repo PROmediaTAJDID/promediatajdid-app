@@ -93,7 +93,7 @@
   function badge(v) {
     if (v.live === 'live' || v.id === S.liveId) return '<span class="badge"><span class="dot"></span>SEDANG LIVE</span>';
     if (v.live === 'upcoming') return '<span class="badge dark">LIVE AKAN DATANG</span>';
-    if (v.live === 'recorded') return '<span class="badge soft">Rakaman live</span>';
+    if (v.live === 'recorded') return '<span class="badge soft">Rakaman Live</span>';
     if (v.ch === 'short') return '<span class="badge soft">Klip</span>';
     return '<span class="badge soft">Kuliah</span>';
   }
@@ -648,7 +648,7 @@
     const rec = S.liveAll.filter((v) => matchQ(v, q) && (f === 'semua' || v.speakerKey === f));
     if (!up.length && !rec.length) return '<p class="empty">Tiada siaran live sepadan.</p>';
     const shown = rec.slice(0, S.liveShown);
-    return upHtml + (rec.length ? `<section class="sec"><h2 class="h-sec">Rakaman live</h2><p class="muted">${rec.length.toLocaleString(LOC)} siaran</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
+    return upHtml + (rec.length ? `<section class="sec"><h2 class="h-sec">Rakaman Live</h2><p class="muted">${rec.length.toLocaleString(LOC)} siaran</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
       (rec.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="live-more">Tunjuk lagi (${(rec.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '') + '</section>' : '');
   }
   function liveChips() {
@@ -1105,7 +1105,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=59' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=60' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
