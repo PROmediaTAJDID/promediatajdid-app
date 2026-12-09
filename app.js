@@ -206,8 +206,9 @@
       ${hero(heroV)}
       ${live.length > 1 ? `<section class="sec"><div class="list">${live.slice(1).map(row).join('')}</div></section>` : ''}
       ${cont.length ? `<section class="sec"><h2 class="h-sec">Sambung tonton</h2><div class="strip">${cont.map(tile).join('')}</div></section>` : ''}
-      <section class="sec"><div class="sec-head"><h2 class="h-sec">Kuliah terbaru</h2><a class="more" href="#penuh">Lihat semua</a></div><div class="list">${latest.map(row).join('')}</div></section>
       ${cl.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Klip Pendek</h2><a class="more" href="#klip">Lihat semua</a></div><div class="strip">${cl.map(tile).join('')}</div></section>` : ''}
+      ${homePosts()}
+      <section class="sec"><div class="sec-head"><h2 class="h-sec">Kuliah terbaru</h2><a class="more" href="#penuh">Lihat semua</a></div><div class="list">${latest.map(row).join('')}</div></section>
       ${ser.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Siri kuliah</h2><a class="more" href="#playlist">Semua playlist</a></div><div class="grid2">${ser.map(seriesCard).join('')}</div></section>` : ''}
       ${window.Zikir || window.Kiblat ? `<section class="sec"><div class="tools">${window.Zikir ? Zikir.homeCard() : ''}${window.Kiblat ? Kiblat.homeCard() : ''}</div></section>` : ''}
       ${updatedLine()}
@@ -499,7 +500,7 @@
       : imgs.length > 1 ? `<div class="post-imgs">${imgs.map((u) => `<img src="${esc(postImg(u, 600))}" alt="" loading="lazy">`).join('')}</div>` : '';
     const video = p.video ? `<a class="row post-vid" href="#tonton/${esc(p.video.id)}">${thumbBox({ id: p.video.id })}<div><div class="t">${esc(p.video.title || 'Video')}</div><div class="m">Tonton video</div></div></a>` : '';
     const poll = p.poll ? `<ul class="post-poll">${p.poll.choices.map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="muted" style="margin:6px 0 0;font-size:13px">${esc(p.poll.votes || '')} · Undi di YouTube</p>` : '';
-    return `<article class="post">
+    return `<article class="post" data-pid="${esc(p.id)}">
       <header class="post-h"><img src="icons/icon-192.png" alt="" width="36" height="36"><div><b>PROmediaTAJDID</b><small>${esc(rel(p.at))}</small></div></header>
       ${len ? `<div class="post-tx${long ? ' clamp' : ''}">${postText(p.text)}</div>${long ? '<button type="button" class="post-more" data-act="post-more">Baca lagi</button>' : ''}` : ''}
       ${media}${video}${poll}
@@ -507,6 +508,29 @@
       <a href="https://www.youtube.com/post/${esc(p.id)}" target="_blank" rel="noopener">Buka di YouTube</a></footer>
     </article>`;
   }
+  // Kad post kecil untuk tab Utama (jalur mendatar, sama seperti Klip Pendek)
+  function postTile(p) {
+    const tx = (p.text || []).map((r) => r.t).join('').trim();
+    const img = p.images?.[0];
+    return `<a class="ptile${img ? '' : ' noimg'}" href="#post" data-act="post-open" data-pid="${esc(p.id)}">` +
+      (img ? `<div class="ptile-img"><img src="${esc(postImg(img, 480))}" alt="" loading="lazy">${p.images.length > 1 ? `<span class="dur">1/${p.images.length}</span>` : ''}</div>` : '') +
+      `<div class="ptile-tx">${esc(tx || (p.poll ? 'Undian' : 'Post'))}</div><div class="m">${esc(rel(p.at))}${p.likes ? ` · 👍 ${esc(p.likes)}` : ''}</div></a>`;
+  }
+  function homePostsInner() {
+    const list = (S.posts || []).slice(0, 8);
+    if (!list.length) return '';
+    return `<div class="sec-head"><h2 class="h-sec">Post terkini</h2><a class="more" href="#post">Lihat semua</a></div><div class="strip">${list.map(postTile).join('')}</div>`;
+  }
+  function homePosts() {
+    if (!S.posts) {
+      // muat di latar belakang; isi bahagian ini sahaja (tanpa lukis semula skrin Utama)
+      loadPosts().then(() => { const el = document.getElementById('home-posts'); if (el) { el.innerHTML = homePostsInner(); el.hidden = !el.innerHTML; } }).catch(() => {});
+      return '<section class="sec" id="home-posts" hidden></section>';
+    }
+    const inner = homePostsInner();
+    return inner ? `<section class="sec" id="home-posts">${inner}</section>` : '';
+  }
+
   function pagePost() {
     if (!S.posts) {
       loadPosts().then(() => { if (current() === 'post') render(); })
@@ -1034,7 +1058,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=52' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=53' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1098,6 +1122,7 @@
     if (r.startsWith('playlist/') && S.pl.has(r.slice(9))) mountPlaylist(r.slice(9));
     if (r === 'live' && mainLive()[0]) mountPlayer(mainLive()[0].id, 'live', { autoplay: 1 });
     if (r === 'utama' && window.Solat) Solat.fill();
+    if (r === 'post' && S.postFocus) { const el = view.querySelector(`[data-pid="${CSS.escape(S.postFocus)}"]`); S.postFocus = null; if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 0); }
     if (r === 'zon' && window.Solat) Solat.zoneList();
     livePill();
     const t = S.byId.get(r.slice(7)) || S.penuhById?.get(r.slice(7)) || S.klipById?.get(r.slice(7)) || S.liveById?.get(r.slice(7));
@@ -1119,6 +1144,11 @@
     else if (act === 'live-filter') { S.liveFilter = b.dataset.key; S.liveShown = 60; render(); }
     else if (act === 'live-more') { S.liveShown += 100; liveSearch(); }
     else if (act === 'live-pick') { S.livePick = b.dataset.id; render(); }
+    else if (act === 'post-open') {
+      const i = (S.posts || []).findIndex((x) => x.id === b.dataset.pid);
+      S.postFocus = b.dataset.pid; if (i >= (S.postShown || 15)) S.postShown = i + 5;
+      return; // pautan #post meneruskan navigasi
+    }
     else if (act === 'post-more') { b.previousElementSibling?.classList.remove('clamp'); b.remove(); }
     else if (act === 'post-show') { const y = window.scrollY; S.postShown = (S.postShown || 15) + 15; render(); window.scrollTo(0, y); }
     else if (act === 'klip-more') { S.klipShown += 100; document.getElementById('klip-results').innerHTML = klipResults(); }

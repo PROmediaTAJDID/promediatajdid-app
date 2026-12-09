@@ -10,7 +10,7 @@ window.I18N = (() => {
   // Padanan tepat (seluruh teks / atribut)
   const D = {
     'Utama': 'Home', 'Penuh': 'Full', 'Klip': 'Clips', 'Tetapan': 'Settings',
-    'Kuliah Penuh': 'Full Lectures', 'Media': 'Media', 'Post': 'Posts', 'Baca lagi': 'Read more', 'Buka di YouTube': 'Open on YouTube', 'Tonton video': 'Watch video', 'Memuatkan post…': 'Loading posts…', 'Belum ada post.': 'No posts yet.', 'Post tidak dapat dimuatkan. Semak sambungan internet.': 'Posts could not be loaded. Check your internet connection.', 'Semua Kuliah': 'All Lectures', 'Klip Pendek': 'Short Clips',
+    'Kuliah Penuh': 'Full Lectures', 'Media': 'Media', 'Post': 'Posts', 'Post terkini': 'Latest posts', 'Undian': 'Poll', 'Baca lagi': 'Read more', 'Buka di YouTube': 'Open on YouTube', 'Tonton video': 'Watch video', 'Memuatkan post…': 'Loading posts…', 'Belum ada post.': 'No posts yet.', 'Post tidak dapat dimuatkan. Semak sambungan internet.': 'Posts could not be loaded. Check your internet connection.', 'Semua Kuliah': 'All Lectures', 'Klip Pendek': 'Short Clips',
     'Kuliah terbaru': 'Latest lectures', 'Lihat semua': 'See all', 'Sambung tonton': 'Continue watching',
     'Siri kuliah': 'Lecture series', 'Semua playlist': 'All playlists', 'Kuliah': 'Lecture',
     'Akan datang': 'Upcoming', 'Rakaman live': 'Live recording', 'Rakaman live terkini': 'Latest live recordings',
@@ -91,7 +91,7 @@ window.I18N = (() => {
     [/Senarai dikemas kini/g, 'List updated'], [/Tonton seterusnya/g, 'Watch next'], [/Tonton semula/g, 'Watch again'],
     [/· Kuliah /g, '· Lecture '], [/(Subuh|Zohor|Asar|Maghrib|Isyak) esok/g, '$1 tomorrow'], [/Siri (\d+)/g, 'Episode $1']
   ];
-  const INFO = '.m, .muted, .foot, .solat, .btn, .prog, .badge';
+  const INFO = '.m, .muted, .foot, .solat, .btn, .prog, .badge, .post-h small';
   const SKIP = '.t, .watch-title, script, style, textarea';
 
   function text(node) {
@@ -99,7 +99,7 @@ window.I18N = (() => {
     const s = raw.trim();
     if (!s) return;
     let out = D[s];
-    if (out == null) for (const [re, to] of P) if (re.test(s)) { out = s.replace(re, to); break; }
+    if (out == null) for (const [re, to] of P) { re.lastIndex = 0; if (re.test(s)) { re.lastIndex = 0; out = s.replace(re, to); break; } }
     const el = node.parentElement;
     if (out == null && el && el.closest(INFO) && !el.closest(SKIP)) {
       let x = s;

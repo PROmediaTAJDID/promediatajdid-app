@@ -615,3 +615,11 @@ html[data-theme="light"] .solat-five li.on span { color: rgba(255,255,255,.85); 
 .post-f a { color: var(--red-text); font-weight: 700; }
 .subtabs.n4 { --n: 4; }
 .subtabs.n4 a { font-size: 12px; letter-spacing: -.2px; padding: 0; }
+
+/* Post terkini di tab Utama */
+.ptile { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; color: inherit; }
+.ptile-img { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 10; background: var(--thumb); }
+.ptile-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ptile-tx { font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; padding: 0 2px; }
+.ptile.noimg .ptile-tx { -webkit-line-clamp: 9; font-size: 14.5px; }
+.ptile .m { font-size: 12px; color: var(--muted); padding: 0 2px; }
