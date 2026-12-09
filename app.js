@@ -533,7 +533,11 @@
 
   function pagePost() {
     if (!S.posts) {
-      loadPosts().then(() => { if (current() === 'post') render(); })
+      loadPosts().then(() => {
+        const i = S.postFocus ? S.posts.findIndex((x) => x.id === S.postFocus) : -1;
+        if (i >= (S.postShown || 15)) S.postShown = i + 5;
+        if (current() === 'post') render();
+      })
         .catch(() => { if (current() === 'post') view.innerHTML = `<div class="stack">${subTabs('post')}<p class="empty">Post tidak dapat dimuatkan. Semak sambungan internet.</p></div>`; });
       return `<div class="stack">${subTabs('post')}<p class="loading">Memuatkan post…</p></div>`;
     }
@@ -993,7 +997,7 @@
       ${NATIVE ? `<section class="set-card"><h2 class="h-sec">Widget waktu solat</h2>
         <p class="muted" style="margin:0">Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmedia.</p></section>` : ''}
       <section class="set-card"><h2 class="h-sec">Notifikasi kandungan</h2>
-        ${sw('video', p.video, 'Video baru', 'Beritahu bila video baru dimuat naik di kedua-dua channel')}
+        ${sw('video', p.video, 'Video & post baru', 'Beritahu bila video atau post baru dimuat naik di channel')}
         ${sw('live', p.live, 'Siaran langsung baru', 'Beritahu bila siaran langsung baru dijadualkan atau bermula')}
       </section>
       ${permNote}
@@ -1058,11 +1062,19 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=53' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=54' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
   function render() {
+    // pautan notifikasi #post/ID -> buka senarai Post dan tatal ke post itu
+    if (current().startsWith('post/')) {
+      const id = current().slice(5);
+      S.postFocus = id;
+      const i = (S.posts || []).findIndex((x) => x.id === id);
+      if (i >= (S.postShown || 15)) S.postShown = i + 5;
+      history.replaceState(null, '', '#post');
+    }
     const r = current();
     stopPlayer();
     if (r !== 'tetapan' && azanAudio && !S.azanLive) stopAzan();
@@ -1122,7 +1134,7 @@
     if (r.startsWith('playlist/') && S.pl.has(r.slice(9))) mountPlaylist(r.slice(9));
     if (r === 'live' && mainLive()[0]) mountPlayer(mainLive()[0].id, 'live', { autoplay: 1 });
     if (r === 'utama' && window.Solat) Solat.fill();
-    if (r === 'post' && S.postFocus) { const el = view.querySelector(`[data-pid="${CSS.escape(S.postFocus)}"]`); S.postFocus = null; if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 0); }
+    if (r === 'post' && S.postFocus && S.posts) { const el = view.querySelector(`[data-pid="${CSS.escape(S.postFocus)}"]`); S.postFocus = null; if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 0); }
     if (r === 'zon' && window.Solat) Solat.zoneList();
     livePill();
     const t = S.byId.get(r.slice(7)) || S.penuhById?.get(r.slice(7)) || S.klipById?.get(r.slice(7)) || S.liveById?.get(r.slice(7));

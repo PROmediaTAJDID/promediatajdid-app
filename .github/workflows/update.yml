@@ -57,6 +57,11 @@ jobs:
       - name: Tarik post channel (tab Posts)
         run: node scripts/update-posts.mjs
 
+      - name: Hantar notifikasi post baru
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        run: node scripts/notify.mjs --posts
+
       - name: Simpan senarai video jika berubah
         id: commit
         run: |

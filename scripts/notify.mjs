@@ -1,4 +1,5 @@
 // Hantar notifikasi push (OneSignal) bila ada video baru atau siaran langsung baru.
+// --posts: notifikasi post baru (tab Posts channel), bandingkan data/posts.json dengan HEAD. Dihantar kepada tag "video".
 // Bandingkan data/videos.json yang baru ditarik dengan versi terakhir dalam git (HEAD).
 // Perlu secret GitHub ONESIGNAL_API_KEY; tanpa kunci, skrip ini tidak buat apa-apa.
 //
@@ -31,8 +32,8 @@ async function thumb(id) {
   return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 }
 
-async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id, vid, idem }) {
-  const img = await thumb(vid);
+async function send({ tag, headMs, headEn, bodyMs, bodyEn, url, id, vid, idem, image }) {
+  const img = image || await thumb(vid);
   const res = await fetch('https://api.onesignal.com/notifications?c=push', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Key ${KEY}` },
@@ -71,9 +72,32 @@ async function check() {
   if (res.status === 401 || res.status === 403) process.exitCode = 1;
 }
 
+// Post baru: hanya yang berusia kurang sehari ("5 minutes ago", "3 hours ago") supaya post lama tidak dihantar.
+async function posts() {
+  let before;
+  try { before = JSON.parse(execFileSync('git', ['show', 'HEAD:data/posts.json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 })); } catch { console.log('Tiada versi lama post, langkau.'); return; }
+  let after;
+  try { after = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'posts.json'), 'utf8')); } catch { return; }
+  const old = new Set((before.posts || []).map((p) => p.id));
+  const fresh = (after.posts || []).filter((p) => !old.has(p.id) && /second|minute|hour/i.test(p.ago || ''));
+  if (!fresh.length) { console.log('Tiada post baru.'); return; }
+  const text = (p) => (p.text || []).map((r) => r.t).join('').replace(/\s+/g, ' ').trim();
+  const cut = (s, n = 150) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+  const img = (u) => u && u.replace(/=s\d+/, '=s1200');
+  if (fresh.length > MAX_EACH) {
+    await send({ tag: 'video', headMs: 'Post baru', headEn: 'New posts', bodyMs: `${fresh.length} post baru dari PROmediaTAJDID`, bodyEn: `${fresh.length} new posts from PROmediaTAJDID`, url: SITE + '#post', image: img(fresh[0].images?.[0]) });
+    return;
+  }
+  for (const p of fresh.reverse()) {
+    const body = cut(text(p)) || (p.images?.length ? 'Post bergambar baru' : 'Post baru');
+    await send({ tag: 'video', id: 'post-' + p.id, headMs: 'Post baru', headEn: 'New post', bodyMs: body, bodyEn: body, url: `${SITE}#post/${p.id}`, image: img(p.images?.[0]) || (p.video ? await thumb(p.video.id) : undefined), idem: `pt-post-${p.id}` });
+  }
+}
+
 async function main() {
   if (!KEY) { console.log('Tiada ONESIGNAL_API_KEY, langkau notifikasi.'); return; }
   if (process.argv.includes('--check')) return check();
+  if (process.argv.includes('--posts')) return posts();
   let before;
   try { before = JSON.parse(execFileSync('git', ['show', 'HEAD:data/videos.json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 })); } catch { console.log('Tiada versi lama, langkau.'); return; }
   const after = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'videos.json'), 'utf8'));

@@ -65,7 +65,7 @@ window.I18N = (() => {
     'Muazzin': 'Muazzin', 'Jenis azan': 'Azan type', 'Azan penuh': 'Full azan', 'Takbir pertama sahaja': 'First takbir only',
     'Dengar contoh': 'Play sample', 'Henti': 'Stop', 'Notifikasi kandungan': 'Content notifications',
     'Video baru': 'New videos', 'Siaran langsung baru': 'New live broadcasts',
-    'Beritahu bila video baru dimuat naik di kedua-dua channel': 'Notify me when a new video is uploaded on either channel',
+    'Beritahu bila video baru dimuat naik di kedua-dua channel': 'Notify me when a new video is uploaded on either channel', 'Video & post baru': 'New videos & posts', 'Beritahu bila video atau post baru dimuat naik di channel': 'Notify me when a new video or post is uploaded on the channel',
     'Beritahu bila siaran langsung baru dijadualkan atau bermula': 'Notify me when a new live broadcast is scheduled or starts',
     'Benarkan notifikasi': 'Allow notifications',
     'Notifikasi disekat untuk app ini. Benarkan dalam tetapan telefon.': 'Notifications are blocked for this app. Allow them in your phone settings.',
