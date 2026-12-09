@@ -276,11 +276,12 @@
     return list;
   }
 
-  // Sub-tab dalam tab Video: Kuliah Penuh | Klip | Playlist
-  const subTabs = (on) => `<h1 class="h-page">Video</h1><nav class="subtabs" aria-label="Video">` +
+  // Sub-tab dalam tab Media: Kuliah Penuh | Klip | Playlist | Post
+  const subTabs = (on) => `<h1 class="h-page">Media</h1><nav class="subtabs n4" aria-label="Media">` +
     `<a href="#penuh"${on === 'penuh' ? ' aria-current="page"' : ''}>Kuliah Penuh</a>` +
     `<a href="#klip"${on === 'klip' ? ' aria-current="page"' : ''}>Klip</a>` +
-    `<a href="#playlist"${on === 'playlist' ? ' aria-current="page"' : ''}>Playlist${S.pls ? ` <span>${S.pls.length}</span>` : ''}</a></nav>`;
+    `<a href="#playlist"${on === 'playlist' ? ' aria-current="page"' : ''}>Playlist</a>` +
+    `<a href="#post"${on === 'post' ? ' aria-current="page"' : ''}>Post</a></nav>`;
 
   function pagePenuh() {
     if (!S.penuh) {
@@ -473,6 +474,51 @@
     S.klip = list;
     S.klipById = new Map(list.map((v) => [v.id, v]));
     return list;
+  }
+
+  // ---------- Post (tab Posts channel YouTube) ----------
+  async function loadPosts() {
+    if (S.posts) return S.posts;
+    const r = await fetch('data/posts.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    S.posts = (await r.json()).posts || [];
+    return S.posts;
+  }
+  const postImg = (u, size) => String(u).replace(/=s\d+(-[^/]*)?$/, `=s${size}$1`).replace(/=s\d+-c-/, `=s${size}-c-`);
+  function postText(runs) {
+    return (runs || []).map((r) => r.u
+      ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>`
+      : esc(r.t)).join('');
+  }
+  function postCard(p) {
+    const len = (p.text || []).reduce((n, r) => n + r.t.length, 0);
+    const long = len > 280;
+    const imgs = p.images || [];
+    const media = imgs.length === 1
+      ? `<div class="post-img"><img src="${esc(postImg(imgs[0], 800))}" alt="" loading="lazy"></div>`
+      : imgs.length > 1 ? `<div class="post-imgs">${imgs.map((u) => `<img src="${esc(postImg(u, 600))}" alt="" loading="lazy">`).join('')}</div>` : '';
+    const video = p.video ? `<a class="row post-vid" href="#tonton/${esc(p.video.id)}">${thumbBox({ id: p.video.id })}<div><div class="t">${esc(p.video.title || 'Video')}</div><div class="m">Tonton video</div></div></a>` : '';
+    const poll = p.poll ? `<ul class="post-poll">${p.poll.choices.map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="muted" style="margin:6px 0 0;font-size:13px">${esc(p.poll.votes || '')} · Undi di YouTube</p>` : '';
+    return `<article class="post">
+      <header class="post-h"><img src="icons/icon-192.png" alt="" width="36" height="36"><div><b>PROmediaTAJDID</b><small>${esc(rel(p.at))}</small></div></header>
+      ${len ? `<div class="post-tx${long ? ' clamp' : ''}">${postText(p.text)}</div>${long ? '<button type="button" class="post-more" data-act="post-more">Baca lagi</button>' : ''}` : ''}
+      ${media}${video}${poll}
+      <footer class="post-f"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10zM7 10l4-8c1.7 0 3 1.3 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.6 21H7"/></svg>${esc(p.likes || '0')}</span>
+      <a href="https://www.youtube.com/post/${esc(p.id)}" target="_blank" rel="noopener">Buka di YouTube</a></footer>
+    </article>`;
+  }
+  function pagePost() {
+    if (!S.posts) {
+      loadPosts().then(() => { if (current() === 'post') render(); })
+        .catch(() => { if (current() === 'post') view.innerHTML = `<div class="stack">${subTabs('post')}<p class="empty">Post tidak dapat dimuatkan. Semak sambungan internet.</p></div>`; });
+      return `<div class="stack">${subTabs('post')}<p class="loading">Memuatkan post…</p></div>`;
+    }
+    const n = S.postShown || 15;
+    const list = S.posts.slice(0, n);
+    return `<div class="stack">${subTabs('post')}
+      ${list.length ? `<div class="posts">${list.map(postCard).join('')}</div>` : '<p class="empty">Belum ada post.</p>'}
+      ${S.posts.length > n ? `<button type="button" class="btn ghost more-btn" data-act="post-show">Tunjuk lagi (${(S.posts.length - n).toLocaleString(LOC)} lagi)</button>` : ''}
+    </div>`;
   }
 
   function pageKlip() {
@@ -961,8 +1007,8 @@
     window.scrollTo(0, y);
   }
 
-  // Leret jari ke kiri/kanan untuk tukar sub-tab dalam tab Video (Kuliah Penuh | Klip | Playlist)
-  const SUB_ROUTES = ['penuh', 'klip', 'playlist'];
+  // Leret jari ke kiri/kanan untuk tukar sub-tab dalam tab Media (Kuliah Penuh | Klip | Playlist | Post)
+  const SUB_ROUTES = ['penuh', 'klip', 'playlist', 'post'];
   let swipe = null;
   view.addEventListener('touchstart', (e) => {
     swipe = null;
@@ -988,7 +1034,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=51' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=52' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -996,13 +1042,13 @@
     const r = current();
     stopPlayer();
     if (r !== 'tetapan' && azanAudio && !S.azanLive) stopAzan();
-    const tab = r.startsWith('siri/') || r === 'zon' || r === 'zikir' || r.startsWith('zikir/') || r === 'kiblat' ? 'utama' : r === 'pustaka' || r === 'klip' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
+    const tab = r.startsWith('siri/') || r === 'zon' || r === 'zikir' || r.startsWith('zikir/') || r === 'kiblat' ? 'utama' : r === 'pustaka' || r === 'klip' || r === 'post' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
     // peralihan: tab di kanan masuk dari kanan, tab di kiri masuk dari kiri
     const iNew = TAB_ORDER.indexOf(tab), iOld = TAB_ORDER.indexOf(S.lastTab);
     const slide = S.lastTab && tab !== S.lastTab && iNew >= 0 && iOld >= 0 ? (iNew > iOld ? 'from-right' : 'from-left') : '';
     S.lastTab = tab;
     // sub-tab dalam tab Video (Kuliah Penuh | Klip | Playlist): kandungan meluncur ikut arah, penanda putih turut bergerak
-    const sub = r === 'penuh' ? 0 : r === 'klip' ? 1 : r === 'playlist' || r.startsWith('playlist/') ? 2 : undefined;
+    const sub = r === 'penuh' ? 0 : r === 'klip' ? 1 : r === 'playlist' || r.startsWith('playlist/') ? 2 : r === 'post' ? 3 : undefined;
     const prevSub = S.lastSub;
     S.lastSub = sub;
     const subMove = !slide && sub !== undefined && prevSub !== undefined && sub !== prevSub && r.indexOf('/') < 0;
@@ -1018,6 +1064,7 @@
     else if (r === 'donate') html = pageDonate();
     else if (r === 'tetapan') html = pageTetapan();
     else if (r === 'klip') html = pageKlip();
+    else if (r === 'post') html = pagePost();
     else if (r === 'live') html = pageLive();
     else if (r === 'tonton-live') { location.replace('#live'); return; }
     else if (r === 'zon' && window.Solat) html = Solat.zonePage();
@@ -1072,6 +1119,8 @@
     else if (act === 'live-filter') { S.liveFilter = b.dataset.key; S.liveShown = 60; render(); }
     else if (act === 'live-more') { S.liveShown += 100; liveSearch(); }
     else if (act === 'live-pick') { S.livePick = b.dataset.id; render(); }
+    else if (act === 'post-more') { b.previousElementSibling?.classList.remove('clamp'); b.remove(); }
+    else if (act === 'post-show') { const y = window.scrollY; S.postShown = (S.postShown || 15) + 15; render(); window.scrollTo(0, y); }
     else if (act === 'klip-more') { S.klipShown += 100; document.getElementById('klip-results').innerHTML = klipResults(); }
     else if (act === 'zon-gps') Solat.gps();
     else if (act === 'lang') {

@@ -1,11 +1,11 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
 // Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
-const CACHE = 'pt-shell-v49';
+const CACHE = 'pt-shell-v50';
 const DATA = 'pt-data-v1';
 const SHELL = ['./', './index.html', './styles.css', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr.png'];
 // Senarai besar: terus guna simpanan dalam telefon, kemas kini di latar belakang.
-const BIG = /\/data\/(semua|klip|live|penuh|views|playlists)\.json$|\/data\/playlist\//;
+const BIG = /\/data\/(semua|klip|live|penuh|views|playlists|posts)\.json$|\/data\/playlist\//;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

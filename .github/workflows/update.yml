@@ -54,6 +54,9 @@ jobs:
       - name: Tarik semua klip channel short
         run: node scripts/update-klip.mjs
 
+      - name: Tarik post channel (tab Posts)
+        run: node scripts/update-posts.mjs
+
       - name: Simpan senarai video jika berubah
         id: commit
         run: |

@@ -227,8 +227,8 @@ button.row { width: 100%; border: 0; background: transparent; padding: 0; text-a
 /* sub-tab dalam tab Penuh */
 .subtabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--soft); border-radius: 12px; }
 /* penanda putih yang meluncur ke sub-tab terpilih (3 sub-tab) */
-.subtabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 16px) / 3); background: var(--card); border-radius: 9px; box-shadow: 0 1px 3px rgba(0,0,0,.12); transform: translateX(calc(var(--i, 0) * (100% + 4px))); transition: transform .26s cubic-bezier(.2, .8, .2, 1); }
-.subtabs a { position: relative; z-index: 1; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.subtabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - (var(--n, 3) - 1) * 4px) / var(--n, 3)); background: var(--card); border-radius: 9px; box-shadow: 0 1px 3px rgba(0,0,0,.12); transform: translateX(calc(var(--i, 0) * (100% + 4px))); transition: transform .26s cubic-bezier(.2, .8, .2, 1); }
+.subtabs a { position: relative; z-index: 1; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 9px; font-size: 13.5px; letter-spacing: -.1px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
 .subtabs a[aria-current="page"] { color: var(--red-text); }
 .subtabs span { font-size: 11px; font-weight: 800; color: var(--muted); }
 
@@ -591,3 +591,27 @@ html[data-theme="light"] .solat-five li.on span { color: rgba(255,255,255,.85); 
 .live-row.on { background: var(--tint); }
 .live-row .thumb::after { content: 'LIVE'; position: absolute; left: 6px; bottom: 6px; background: var(--red); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .6px; padding: 2px 6px; border-radius: 4px; }
 .live-row .m.now { color: var(--red); font-weight: 700; }
+
+/* Post (tab Posts channel YouTube) */
+.posts { display: grid; gap: 14px; }
+.post { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
+.post-h { display: flex; align-items: center; gap: 10px; }
+.post-h img { width: 36px; height: 36px; border-radius: 50%; background: #fff; object-fit: contain; }
+.post-h b { display: block; font-size: 14px; }
+.post-h small { color: var(--muted); font-size: 12px; }
+.post-tx { white-space: pre-line; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.55; }
+.post-tx a { color: var(--red-text); text-decoration: underline; }
+.post-tx.clamp { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.post-more { justify-self: start; background: none; border: 0; padding: 0; color: var(--red-text); font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; margin-top: -4px; }
+.post-img { border-radius: 12px; overflow: hidden; background: var(--thumb); }
+.post-img img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; }
+.post-imgs { display: grid; grid-auto-flow: column; grid-auto-columns: 78%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 12px; }
+.post-imgs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; scroll-snap-align: start; background: var(--thumb); }
+.post-poll { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.post-poll li { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+.post-f { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+.post-f span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.post-f svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.post-f a { color: var(--red-text); font-weight: 700; }
+.subtabs.n4 { --n: 4; }
+.subtabs.n4 a { font-size: 12px; letter-spacing: -.2px; padding: 0; }
