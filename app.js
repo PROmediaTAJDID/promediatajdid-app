@@ -24,7 +24,11 @@
   // App Android v3 (WebView sendiri): objek Java window.PTNative tersedia terus.
   const NJS = typeof window.PTNative?.version === 'function';
   // Versi app (sama dengan versionName app Android). App Android baru melaporkan versinya sendiri.
-  const APP_VER = (() => { try { return window.PTNative?.appVersion?.() || '2.1.8'; } catch { return '2.1.8'; } })();
+  // App Android: versi app (cth. Ver. 2.1.8). iPhone & pelayar: versi web dari app.js?v=N (cth. v58).
+  const WEB_VER = (document.currentScript?.src.match(/[?&]v=(\d+)/) || [])[1] || '';
+  const APP_VER = window.PTNative
+    ? (() => { try { return 'Ver. ' + (window.PTNative.appVersion?.() || '2.1.8'); } catch { return 'Ver. 2.1.8'; } })()
+    : WEB_VER ? 'v' + WEB_VER : '';
   const progress = () => store.get('progress', {});
   const saved = () => new Set(store.get('saved', []));
   function pct(id) { const p = progress()[id]; return p && p.d ? Math.min(1, p.t / p.d) : 0; }
@@ -1047,7 +1051,7 @@
           <svg class="follow-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`).join('')}</div>
       </section>
       <footer class="set-foot">
-        <p class="ver">Ver. ${esc(APP_VER)}</p>
+        ${APP_VER ? `<p class="ver">${esc(APP_VER)}</p>` : ''}
         <p class="copy">© ${new Date().getFullYear()} PROmediaTAJDID</p>
         <p>Seliaan penuh <a href="mailto:lokman@promediatajdid.tv">lokman@promediatajdid.tv</a></p>
       </footer>
@@ -1101,7 +1105,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=58' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=59' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
