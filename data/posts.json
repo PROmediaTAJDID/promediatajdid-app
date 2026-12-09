@@ -1,20 +1,8 @@
 {
- "updated": "2026-12-09T03:22:59.086Z",
+ "updated": "2026-12-09T03:27:57.076Z",
  "fullAt": "2026-12-09T02:59:06.028Z",
  "channel": "@PROmediaTAJDIDofficial",
  "posts": [
-  {
-   "id": "UgkxeFsQel3Mx0w6P5PUSAvMny9pkdwp_7iU",
-   "text": [
-    {
-     "t": "Test"
-    }
-   ],
-   "images": [],
-   "likes": "",
-   "ago": "15 minutes ago",
-   "at": "2026-12-09T03:07:58.870Z"
-  },
   {
    "id": "UgkxwXezCEPkOq6N5AE_QeRHVgSzqTDVVSLr",
    "text": [
@@ -25,7 +13,7 @@
    "images": [
     "https://yt3.ggpht.com/IbFpdAyGBPmRKJEqLWP5Klgo3kjNZWg6E_R2kI2Uhzhw2JJHjbwlm0vcx2hdzHUrRkMhVAy3GAoiHwM=s1600-c-fcrop64=1,00000000ffffffff-rw-nd-v1"
    ],
-   "likes": "76",
+   "likes": "77",
    "ago": "4 months ago",
    "at": "2026-08-11T02:59:03.306Z"
   },

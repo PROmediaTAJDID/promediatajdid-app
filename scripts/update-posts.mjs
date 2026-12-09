@@ -133,8 +133,11 @@ async function main() {
     if (o?.at && Date.parse(o.at) < now - 864e5) p.at = o.at;
     byId.set(p.id, p);
   }
-  // halaman pertama sahaja: kekalkan post lama yang tidak dilihat
-  if (!full) for (const o of old.posts || []) if (!byId.has(o.id)) byId.set(o.id, o);
+  // halaman pertama sahaja: kekalkan post lama selepas post terakhir halaman ini.
+  // Post lama yang sepatutnya berada dalam halaman ini (sebelum post terakhirnya) tetapi tiada = sudah dipadam.
+  const oldList = old.posts || [];
+  const cut = oldList.findIndex((o) => o.id === fresh[fresh.length - 1].id);
+  if (!full) oldList.forEach((o, i) => { if (!byId.has(o.id) && (cut < 0 || i > cut)) byId.set(o.id, o); });
   const list = [...byId.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
   const same = JSON.stringify(list) === JSON.stringify(old.posts);
