@@ -478,11 +478,27 @@
   }
 
   // ---------- Post (tab Posts channel YouTube) ----------
+  // Senarai penuh dari data/posts.json (GitHub, 1–2 jam), ditambah post terkini dari Worker (setiap 2 minit):
+  // post baru terus muncul, dan post yang dipadam di YouTube terus hilang.
+  const POSTS_API = 'https://push.promediatajdid.tv/posts';
+  function mergePosts(list, w) {
+    if (!w?.ids?.length) return list;
+    const ids = new Set(w.ids);
+    const last = list.findIndex((p) => p.id === w.ids[w.ids.length - 1]);
+    const out = list.filter((p, i) => ids.has(p.id) || last < 0 || i > last);
+    const have = new Set(out.map((p) => p.id));
+    for (const p of w.posts || []) if (!have.has(p.id)) out.push(p);
+    return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  }
   async function loadPosts() {
     if (S.posts) return S.posts;
-    const r = await fetch('data/posts.json', { cache: 'no-cache' });
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
+    const [r, w] = await Promise.all([
+      fetch('data/posts.json', { cache: 'no-cache' }),
+      fetch(POSTS_API, { signal: ctl.signal }).then((x) => (x.ok ? x.json() : null)).catch(() => null)
+    ]);
     if (!r.ok) throw new Error(r.status);
-    S.posts = (await r.json()).posts || [];
+    S.posts = mergePosts((await r.json()).posts || [], w);
     return S.posts;
   }
   const postImg = (u, size) => String(u).replace(/=s\d+(-[^/]*)?$/, `=s${size}$1`).replace(/=s\d+-c-/, `=s${size}-c-`);
@@ -1062,7 +1078,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=54' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=55' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
