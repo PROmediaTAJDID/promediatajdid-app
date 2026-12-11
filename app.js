@@ -433,9 +433,9 @@
       </section>
       <section class="donate">
         <h2 class="h-sec" style="margin:0">Atau imbas kod QR</h2>
-        <img class="donate-qr" src="icons/donate-qr.png" width="642" height="700" alt="Kod QR sumbangan kepada Pertubuhan PROmediaTAJDID">
+        <img class="donate-qr" src="icons/donate-qr-duitnow.png" width="600" height="720" alt="Kod QR DuitNow sumbangan kepada Pertubuhan PROmediaTAJDID">
         <p>Imbas kod QR ini menggunakan aplikasi bank anda. Jika anda membuka app ini di telefon yang sama, simpan gambar QR dahulu, kemudian muat naik dalam aplikasi bank.</p>
-        <a class="btn ghost donate-btn" href="icons/donate-qr.png" download="QR-Sumbangan-PROmediaTAJDID.png"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Simpan gambar QR</a>
+        <a class="btn ghost donate-btn" href="icons/donate-qr-duitnow.png" download="QR-Sumbangan-PROmediaTAJDID.png"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Simpan gambar QR</a>
       </section>
       <p class="foot">${esc(DONATE_URL.replace('https://', ''))}</p>
     </div>`;
@@ -1105,7 +1105,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=61' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=62' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
