@@ -717,7 +717,7 @@
     return `<div class="stack">
       <div class="player-wrap">${v.embed === false ? noEmbed(id) : '<div id="yt"></div>'}</div>
       <div class="sec">
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${badge(v)}${is4k(v) ? '<span class="badge q4k-b" title="Pilih 2160p dalam tetapan kualiti pemain">4K</span>' : ''}${v.series && s ? `<span class="badge soft">${esc(s.name)}${v.ep != null ? ' · Siri ' + v.ep : ''}</span>` : ''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${badge(v)}${v.live === 'live' ? `<span class="muted" id="tonton-viewers" data-id="${esc(id)}" style="font-size:13px;font-weight:600">${esc(watching(v))}</span>` : ''}${is4k(v) ? '<span class="badge q4k-b" title="Pilih 2160p dalam tetapan kualiti pemain">4K</span>' : ''}${v.series && s ? `<span class="badge soft">${esc(s.name)}${v.ep != null ? ' · Siri ' + v.ep : ''}</span>` : ''}</div>
         <h1 class="watch-title">${esc(ttl(v))}</h1>
         <p class="muted" style="margin:0">${esc(meta(v))}${v.date && v.live !== 'upcoming' ? ' · Kuliah ' + esc(fmtDate(v.date)) : ''}</p>
       </div>
@@ -1105,7 +1105,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=62' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=63' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1345,6 +1345,9 @@
       const r = current();
       if ((r === 'live' || r === 'utama') && (before !== S.liveId || was)) render();
       else { if (r === 'live') refreshLiveList(); livePill(); }
+      // Skrin tonton siaran live: kemas kini bilangan penonton tanpa memulakan semula pemain.
+      const tw = document.getElementById('tonton-viewers');
+      if (tw) { const tv = S.byId.get(tw.dataset.id); if (tv) tw.textContent = tv.live === 'live' ? watching(tv) : ''; }
       return;
     }
     const cands = liveCandidates();
