@@ -309,7 +309,11 @@
     const q = S.lib.q.trim().toLowerCase();
     const f = S.lib.filter;
     const sv = saved();
-    const all = S.penuh || [];
+    let all = S.penuh || [];
+    if (f === 'disimpan') {
+      if (S.liveAll) { const ids = new Set(all.map((v) => v.id)); all = all.concat(S.liveAll.filter((v) => !ids.has(v.id))).sort((a, b) => (b.published || '').localeCompare(a.published || '')); }
+      else loadLive().then(() => { const box = document.getElementById('lib-results'); if (box && S.lib.filter === 'disimpan') box.innerHTML = libResults(); }).catch(() => {});
+    }
     const vids = all.filter((v) => (!q || `${v.title} ${v.speaker || ''} ${v.series || ''}`.toLowerCase().includes(q)) &&
       (f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : v.speakerKey === f)));
     if (!vids.length) return `<p class="empty">${f === 'disimpan' ? 'Belum ada video disimpan. Tekan "Simpan" semasa menonton.' : 'Tiada kuliah sepadan.'}</p>`;
@@ -639,14 +643,16 @@
   function liveResults() {
     const q = S.liveQ.trim().toLowerCase();
     const f = S.liveFilter;
-    const up = upcoming().filter((v) => matchQ(v, q) && (f === 'semua' || v.speakerKey === f));
+    const sv = saved();
+    const pass = (v) => f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : v.speakerKey === f);
+    const up = upcoming().filter((v) => matchQ(v, q) && pass(v));
     const upHtml = !q && f === 'semua'
       ? `<section class="sec"><h2 class="h-sec">Akan datang</h2>
         ${up.length ? `<div class="list">${up.map(eventRow).join('')}</div><p class="muted">Tekan ikon kalendar untuk peringatan di telefon.</p>` : '<p class="muted">Tiada jadual live diumumkan buat masa ini.</p>'}</section>`
       : up.length ? `<section class="sec"><h2 class="h-sec">Akan datang</h2><div class="list">${up.map(eventRow).join('')}</div></section>` : '';
     if (!S.liveAll) return upHtml + '<p class="loading">Memuatkan rakaman live…</p>';
-    const rec = S.liveAll.filter((v) => matchQ(v, q) && (f === 'semua' || v.speakerKey === f));
-    if (!up.length && !rec.length) return '<p class="empty">Tiada siaran live sepadan.</p>';
+    const rec = S.liveAll.filter((v) => matchQ(v, q) && pass(v));
+    if (!up.length && !rec.length) return `<p class="empty">${f === 'disimpan' && !q ? 'Belum ada rakaman live disimpan. Tekan "Simpan" semasa menonton.' : 'Tiada siaran live sepadan.'}</p>`;
     const shown = rec.slice(0, S.liveShown);
     return upHtml + (rec.length ? `<section class="sec"><h2 class="h-sec">Rakaman Live</h2><p class="muted">${rec.length.toLocaleString(LOC)} siaran</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
       (rec.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="live-more">Tunjuk lagi (${(rec.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '') + '</section>' : '');
@@ -655,7 +661,7 @@
     if (!S.liveAll) return '';
     const f = S.liveFilter;
     const chip = (key, label) => `<button type="button" class="chip" data-act="live-filter" data-key="${esc(key)}" aria-pressed="${f === key}">${esc(label)}</button>`;
-    return `<div class="chips" role="group" aria-label="Penapis penceramah">${chip('semua', 'Semua')}${speakers(S.liveAll).slice(0, 15).map((x) => chip(x.key, x.name)).join('')}</div>`;
+    return `<div class="chips" role="group" aria-label="Penapis penceramah">${chip('semua', 'Semua')}${chip('disimpan', 'Disimpan')}${speakers(S.liveAll).slice(0, 15).map((x) => chip(x.key, x.name)).join('')}</div>`;
   }
   function liveSearch() { const box = document.getElementById('live-results'); if (box) box.innerHTML = liveResults(); }
 
@@ -1105,7 +1111,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=63' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=64' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
