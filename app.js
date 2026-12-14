@@ -1111,7 +1111,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=64' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=65' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1334,7 +1334,12 @@
       }
       v.viewers = x.viewers ?? null; v.start = x.start || null;
     }
-    for (const v of S.videos) if (v.live === 'live' && !on.has(v.id)) v.live = 'recorded';
+    const listed = new Set([...j.live, ...j.upcoming].map((x) => x.id));
+    for (const v of S.videos) {
+      if (v.live === 'live' && !on.has(v.id)) v.live = 'recorded';
+      // Jadual yang waktunya sudah lepas & tiada lagi dalam senarai pelayan: siaran sudah tamat (atau dibatalkan).
+      else if (v.live === 'upcoming' && !listed.has(v.id) && Date.parse(v.scheduled || v.date || 0) < Date.now()) { v.live = 'recorded'; S.liveDirty = true; }
+    }
     return true;
   }
 
@@ -1349,7 +1354,8 @@
       S.liveChecking = false;
       if (S.liveId && S.liveId !== before) notifyLiveStart(S.liveId);
       const r = current();
-      if ((r === 'live' || r === 'utama') && (before !== S.liveId || was)) render();
+      const dirty = S.liveDirty; S.liveDirty = false;
+      if ((r === 'live' || r === 'utama') && (before !== S.liveId || was || dirty)) render();
       else { if (r === 'live') refreshLiveList(); livePill(); }
       // Skrin tonton siaran live: kemas kini bilangan penonton tanpa memulakan semula pemain.
       const tw = document.getElementById('tonton-viewers');
