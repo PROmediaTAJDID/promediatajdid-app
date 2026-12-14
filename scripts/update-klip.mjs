@@ -30,6 +30,12 @@ function viewsNum(s) {
 }
 const CONFIG = JSON.parse(await fs.readFile(path.join(ROOT, 'config', 'channels.json'), 'utf8'));
 const FORCE = process.argv.includes('--force');
+// Keputusan "jalan sekarang?" dibuat SEKALI pada permulaan (dulu disemak semula pada setiap langkah: langkah
+// live/video yang bermula selepas minit ke-10 dilangkau, jadi tontonan jarang dapat disimpan).
+// Jalan dalam 20 minit pertama setiap jam (GitHub kerap lewat), atau terus jika tontonan sudah lebih 6 jam.
+const VIEWS_AGE = await fs.readFile(path.join(ROOT, 'data', 'views.json'), 'utf8')
+  .then((t) => Date.now() - Date.parse(JSON.parse(t).updated)).catch(() => Infinity);
+const DUE = FORCE || VIEWS_AGE >= 6 * 3600e3 || new Date().getUTCMinutes() < 20;
 const MAX_PAGES = 400;
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 
@@ -157,7 +163,7 @@ const tidyName = (s) => s.replace(/^SS\s+/i, '').replace(/\s+/g, ' ').trim()
 async function main() {
   let old = null;
   try { old = JSON.parse(await fs.readFile(OUT, 'utf8')); } catch { /* baru */ }
-  if (old && !FORCE && new Date().getUTCMinutes() >= 10) {
+  if (old && !DUE) {
     console.log('Klip disemak sekali sejam, langkau.');
     return;
   }
@@ -212,7 +218,7 @@ async function main() {
 async function mainLive() {
   let old = null;
   try { old = JSON.parse(await fs.readFile(OUT_LIVE, 'utf8')); } catch { /* baru */ }
-  if (old && !FORCE && new Date().getUTCMinutes() >= 10) return;
+  if (old && !DUE) return;
   const now = Date.now();
   const list = [];
   const seen = new Set();
@@ -238,7 +244,7 @@ async function mainLive() {
 async function mainVideos() {
   let old = null;
   try { old = JSON.parse(await fs.readFile(OUT_ALL, 'utf8')); } catch { /* baru */ }
-  if (old && !FORCE && new Date().getUTCMinutes() >= 10) return;
+  if (old && !DUE) return;
   const ch = CONFIG.channels.find((c) => c.key === 'full');
   await sleep(400);
   const list = (await retry(() => allItems(`https://www.youtube.com/channel/${ch.id}/videos`)))
