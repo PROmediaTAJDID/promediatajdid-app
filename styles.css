@@ -703,3 +703,4 @@ html[data-theme="dark"] .sp { box-shadow: 0 0 0 1px #2C2C2C; }
 .notif-card .muted { margin: 0; }
 .notif-x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
 .notif-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.h-page.caps { text-transform: uppercase; }

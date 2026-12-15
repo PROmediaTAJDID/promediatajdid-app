@@ -143,7 +143,7 @@ window.Solat = (() => {
     const z = zone();
     return `<div class="stack">
       <a class="back" href="#utama"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Utama</a>
-      <h1 class="h-page">Zon waktu solat</h1>
+      <h1 class="h-page caps">Zon waktu solat</h1>
       <p class="muted" style="margin:0">Sekarang: <b>${esc(z.code)}</b> · ${esc(z.name)}</p>
       <button type="button" class="btn" data-act="zon-gps">${pin}Guna lokasi saya</button>
       <p class="muted" id="zon-msg" role="status" style="margin:0"></p>
