@@ -1036,7 +1036,7 @@
     };
   }
   // Jawapan dari app v3 (contohnya keputusan kebenaran notifikasi).
-  let permWait = null, lastPerm = null;
+  let permWait = null, lastPerm = NJS ? perm() : null;
   // ---------- tema cerah / gelap (Tetapan > Paparan) ----------
   const themePref = () => store.get('theme', 'auto');
   const DARK_MQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
@@ -1065,6 +1065,7 @@
     if (permWait) { permWait(val); permWait = null; }
     if (lastPerm !== null && val !== lastPerm && current() === 'tetapan') render();
     notifCardSync();
+    if (val === 'granted' && lastPerm !== null && lastPerm !== 'granted') solatOnGrant();
     lastPerm = val;
   };
   if (NJS) S.osOn = true; // video & live dihantar dari pelayan terus ke app
@@ -1179,7 +1180,7 @@
   });
   window.PTOSSync = () => syncOS();
   async function syncOS() {
-    if (NJS) { window.PTSync(); return; }
+    if (NJS) { if (!S.zonAsk) window.PTSync(); return; }
     const OS = S.os;
     if (!OS) return;
     const p = prefs();
@@ -1212,6 +1213,16 @@
     if (!NJS || store.get('notifAsked', 0) || perm() !== 'default' || !wantsContent()) return;
     store.set('notifAsked', Date.now());
     askPermission().then(notifCardSync);
+  }
+  // Selepas "Allow": hidupkan juga notifikasi waktu solat, kecuali pengguna sudah pernah mengubah tetapan notifikasi sendiri.
+  // Zon belum dipilih -> buka halaman zon dahulu (lalai Kuala Lumpur); app diberitahu selepas zon dipilih atau halaman itu ditinggalkan.
+  function solatOnGrant() {
+    if (!NJS || store.get('set', null)) return;
+    savePrefs({ ...prefs(), solat: true });
+    scheduleSolat();
+    if (store.get('zone', null)) { window.PTSync(); if (current() === 'tetapan') render(); return; }
+    S.zonAsk = true; store.set('zonPend', 1);
+    if (current() === 'zon') render(); else location.hash = '#zon';
   }
   function notifCard() {
     if (!NJS) return '';
@@ -1337,7 +1348,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=73' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=74' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1379,7 +1390,7 @@
     else if (r === 'post') html = pagePost();
     else if (r === 'live') html = pageLive();
     else if (r === 'tonton-live') { location.replace('#live'); return; }
-    else if (r === 'zon' && window.Solat) html = Solat.zonePage();
+    else if (r === 'zon' && window.Solat) html = (S.zonAsk ? '<p class="note" style="margin:0 0 14px"><b>Notifikasi waktu solat sudah dihidupkan.</b> Pilih zon anda supaya waktunya tepat.</p>' : '') + Solat.zonePage();
     else if ((r === 'zikir' || r.startsWith('zikir/')) && window.Zikir) html = Zikir.page(r);
     else if (r === 'kiblat' && window.Kiblat) html = Kiblat.page();
     else if (r.startsWith('siri/')) html = pageSiri(r.slice(5));
@@ -1504,6 +1515,7 @@
   window.addEventListener('hashchange', () => {
     const y = history.state?.k ? scrollPos.get(history.state.k) || 0 : 0;
     const focus = current().startsWith('post/') || S.postFocus;
+    if (S.zonAsk && current() !== 'zon') { S.zonAsk = false; store.set('zonPend', 0); window.PTSync?.(); }
     render();
     const back = markNav(), k = navKey;
     if (!back || !y || focus) return;
@@ -1658,6 +1670,8 @@
       loadPenuh().catch(() => {}); loadKlip().catch(() => {}); loadLive().catch(() => {});
     });
   });
+  // App ditutup semasa halaman zon masih terbuka: beritahu app Android sekarang.
+  if (NJS && store.get('zonPend', 0)) { store.set('zonPend', 0); window.PTSync(); }
   setTimeout(askFirstOpen, 1500);
   setInterval(checkLive, 2 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkLive(); scheduleSolat(); } });

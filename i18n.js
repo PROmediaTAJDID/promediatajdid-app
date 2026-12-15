@@ -38,6 +38,7 @@ window.I18N = (() => {
     'Senarai playlist tidak dapat dimuatkan. Semak sambungan internet.': 'Could not load playlists. Check your internet connection.',
     'Senarai zon tidak dapat dimuatkan. Semak sambungan internet.': 'Could not load zones. Check your internet connection.',
     'Waktu solat tidak dapat dimuatkan. Semak sambungan internet.': 'Could not load prayer times. Check your internet connection.',
+    'Notifikasi waktu solat sudah dihidupkan.': 'Prayer time notifications are now on.', 'Pilih zon anda supaya waktunya tepat.': 'Choose your zone so the times are accurate.',
     'Tukar zon': 'Change zone', 'Zon waktu solat': 'Prayer time zone', 'Sekarang:': 'Current:', 'Guna lokasi saya': 'Use my location',
     'Cari daerah atau negeri': 'Search district or state', 'Waktu solat ikut takwim JAKIM (e-Solat).': 'Prayer times follow the JAKIM (e-Solat) calendar.',
     'Mencari lokasi…': 'Finding location…', 'Akses lokasi tidak dibenarkan. Pilih zon dari senarai.': 'Location access denied. Choose a zone from the list.',
