@@ -206,6 +206,7 @@
     const cl = clips().slice(0, 10);
     return `<div class="stack">
       ${window.Solat ? Solat.shell() : ''}
+      ${notifCard()}
       ${hero(heroV)}
       ${live.length > 1 ? `<section class="sec"><div class="list">${live.slice(1).map(row).join('')}</div></section>` : ''}
       ${cont.length ? `<section class="sec"><h2 class="h-sec">Sambung tonton</h2><div class="strip">${cont.map(tile).join('')}</div></section>` : ''}
@@ -1063,6 +1064,7 @@
     if (name !== 'perm') return;
     if (permWait) { permWait(val); permWait = null; }
     if (lastPerm !== null && val !== lastPerm && current() === 'tetapan') render();
+    notifCardSync();
     lastPerm = val;
   };
   if (NJS) S.osOn = true; // video & live dihantar dari pelayan terus ke app
@@ -1203,6 +1205,25 @@
     if (!NOTIF || perm() !== 'default') return perm();
     try { return await Notification.requestPermission(); } catch { return perm(); }
   }
+  // App Android: minta kebenaran notifikasi terus pada kali pertama app dibuka (Android 13+ mematikannya secara lalai).
+  // Jika ditolak, kad peringatan dipaparkan di Utama; dialog tidak diulang sendiri.
+  const wantsContent = () => { const p = prefs(); return p.video || p.live || p.solat; };
+  function askFirstOpen() {
+    if (!NJS || store.get('notifAsked', 0) || perm() !== 'default' || !wantsContent()) return;
+    store.set('notifAsked', Date.now());
+    askPermission().then(notifCardSync);
+  }
+  function notifCard() {
+    if (!NJS) return '';
+    const pm = perm(), show = store.get('notifAsked', 0) && !store.get('notifCardOff', 0) && (pm === 'default' || pm === 'denied') && wantsContent();
+    return `<div id="notif-card"${show ? '' : ' hidden'}>${show ? `<section class="set-card notif-card">
+      <button type="button" class="notif-x" data-act="notif-card-off" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <h2 class="h-sec">Notifikasi belum dihidupkan</h2>
+      <p class="muted">Hidupkan supaya anda tahu bila ada kuliah baru atau siaran langsung.</p>
+      ${pm === 'default' ? '<button type="button" class="btn" data-act="notif-allow">Benarkan notifikasi</button>' : '<button type="button" class="btn" data-act="notif-settings">Buka tetapan notifikasi</button>'}
+    </section>` : ''}</div>`;
+  }
+  function notifCardSync() { const el = document.getElementById('notif-card'); if (el) el.outerHTML = notifCard(); }
   async function registerPeriodic() {
     try {
       const reg = await navigator.serviceWorker.ready;
@@ -1316,7 +1337,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=72' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=73' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1440,6 +1461,7 @@
       Promise.resolve(ps?.optIn()).catch(() => {}).then(() => syncOS()).then(() => render());
     }
     else if (act === 'notif-allow') askPermission().then(() => { if (!NJS) registerPeriodic(); syncOS(); render(); });
+    else if (act === 'notif-card-off') { store.set('notifCardOff', Date.now()); notifCardSync(); }
     else if (act === 'notif-settings') window.PTNative?.openSettings?.();
     else if (act === 'zon-pick') Solat.pick(b.dataset.code);
     else if (act === 'save') {
@@ -1636,6 +1658,7 @@
       loadPenuh().catch(() => {}); loadKlip().catch(() => {}); loadLive().catch(() => {});
     });
   });
+  setTimeout(askFirstOpen, 1500);
   setInterval(checkLive, 2 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkLive(); scheduleSolat(); } });
   setInterval(async () => {
