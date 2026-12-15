@@ -743,6 +743,12 @@
             if (data.duration && !(Date.now() - n.seekAt < 1500)) { n.pos = data.position; n.dur = data.duration; }
             if (!data.isPaused) n.started = true;
           }
+          // Di hujung episod Spotify tidak melaporkan jeda; ia hanya melaporkan masa = tempoh penuh.
+          if (data.duration && data.position >= data.duration && data.playingURI === `spotify:episode:${n.id}`) {
+            n.pos = n.dur = data.duration;
+            if (n.on) spMark(false); else spIdle();
+            return;
+          }
           if (data.isBuffering) { spIdle(); return; }
           const on = !data.isPaused;
           if (on && Date.now() - spPausedAt < 1500) return; // berita lewat sebelum jeda berkuat kuasa
@@ -1310,7 +1316,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=71' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=72' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
