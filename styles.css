@@ -637,11 +637,14 @@ html[data-theme="light"] .solat-five li.on span { color: rgba(255,255,255,.85); 
 .sp { background: var(--card); border-radius: 18px; overflow: hidden; }
 .sp-cover { display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--thumb) url(icons/icon-192.png) center / cover; }
 .sp-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sp-top { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 14px; background: var(--slab); color: #fff; align-items: center; }
+.sp-top { padding: 14px; background: var(--slab); color: #fff; }
+.sp-main { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; }
+.sp-acts { display: flex; gap: 10px; margin-top: 14px; }
+.sp-open { width: 44px; height: 44px; border-radius: 22px; background: #333; display: grid; place-items: center; }
 .sp-tag { display: block; font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #1ED760; margin-bottom: 4px; }
 .sp-top .t { font-size: 16px; font-weight: 800; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .sp-top .m { font-size: 12.5px; color: #C8C8C8; margin-top: 3px; }
-.sp-btn { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; border-radius: 22px; background: #fff; color: #111; font-size: 14px; font-weight: 800; }
+.sp-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; border-radius: 22px; background: #fff; color: #111; font-size: 14px; font-weight: 800; }
 .sp-ic { width: 22px; height: 22px; stroke: none; }
 .sp-list { padding: 2px 14px; }
 .sp-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 36px; gap: 12px; align-items: center; padding: 11px 0; }
@@ -650,5 +653,17 @@ html[data-theme="light"] .solat-five li.on span { color: rgba(255,255,255,.85); 
 .sp-row .t { font-size: 14px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sp-row .m { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .sp-play { width: 36px; height: 36px; border-radius: 50%; background: var(--soft-2); display: grid; place-items: center; }
-.sp-play svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+svg.pp { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.pp .i2, .sp-l2, .on .pp .i1, .on .sp-l1 { display: none; }
+.on .pp .i2, .on .sp-l2 { display: inline; }
+.sp-row.on .t { color: var(--red-text); }
+.sp-row.on .sp-play { background: var(--red); color: #fff; }
+/* Bar pemain Spotify di atas menu bawah */
+.sp-dock { position: fixed; z-index: 19; left: 8px; right: 8px; bottom: calc(var(--nav-h) + var(--safe-b) + 8px); max-width: 480px; margin: 0 auto; }
+.sp-frame { height: 80px; border-radius: 12px; overflow: hidden; background: #282828; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+.sp-frame iframe { display: block; border: 0; }
+.sp-dock > button { position: absolute; right: 4px; top: -40px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #111; color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.sp-dock > button::after { content: ""; position: absolute; inset: -4px; }
+.sp-dock > button svg { width: 16px; height: 16px; }
+body.has-sp { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 128px); }
 html[data-theme="dark"] .sp { box-shadow: 0 0 0 1px #2C2C2C; }

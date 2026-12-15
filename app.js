@@ -409,6 +409,7 @@
         onStateChange: (e) => {
           mark();
           clearInterval(tick);
+          if (e.data === YT.PlayerState.PLAYING) spPause();
           if (e.data === YT.PlayerState.PLAYING && curId) { const vid = curId; tick = setInterval(() => saveProgress(vid), 5000); }
           if ((e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) && curId) saveProgress(curId);
         }
@@ -565,9 +566,8 @@
   }
 
   // ---------- Audio Spotify (episod terkini podcast PROmediaTAJDID, data/spotify.json) ----------
-  // Pautan dibuka dalam app Spotify (jika dipasang) atau pelayar.
   const spIcon = '<svg class="sp-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1ED760"/><path d="M5.4 8.4c4.4-1.3 9.6-.8 13.2 1.4M6 12.1c3.8-1.1 8-.6 11.2 1.3M6.6 15.5c3.1-.9 6.4-.5 9.1 1.1" fill="none" stroke="#111" stroke-width="1.9" stroke-linecap="round"/></svg>';
-  const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+  const ppIcon = '<svg class="pp" viewBox="0 0 24 24" aria-hidden="true"><path class="i1" d="M8 5.5v13l10.5-6.5z"/><path class="i2" d="M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z"/></svg>';
   const spUrl = (kind, id) => `https://open.spotify.com/${kind}/${encodeURIComponent(id)}`;
   const spDur = (s) => { const m = Math.max(1, Math.round(s / 60)); return (m < 60 ? `${m} min` : `${Math.floor(m / 60)}j${m % 60 ? ` ${m % 60}m` : ''}`).replace(/ /g, '\u00a0'); };
   const spMeta = (e) => [e.sec ? spDur(e.sec) : '', e.at ? rel(e.at) : ''].filter(Boolean).join(' · ');
@@ -583,13 +583,74 @@
     const d = S.spotify;
     const [top, ...rest] = (d?.episodes || []).slice(0, 5);
     if (!top) return '';
+    // Pautan biasa ke Spotify; tekanan ditangkap oleh act "sp-play" untuk main terus dalam app jika boleh.
+    const play = (e, cls) => `class="${cls}${S.spNow?.id === e.id && S.spNow.on ? ' on' : ''}" data-act="sp-play" data-sp="${esc(e.id)}" href="${spUrl('episode', e.id)}" target="_blank" rel="noopener"`;
     return `<div class="sec-head"><h2 class="h-sec">Audio Spotify</h2><a class="more" href="${spUrl('show', d.show)}" target="_blank" rel="noopener">Semua episod</a></div>
       <div class="sp">
-        <a class="sp-top" href="${spUrl('episode', top.id)}" target="_blank" rel="noopener">${spCover(top)}
-          <div class="sp-tx"><span class="sp-tag">Episod terkini</span><div class="t">${esc(top.title)}</div><div class="m">${esc(top.speaker)}</div><div class="m">${esc(spMeta(top))}</div></div>
-          <span class="sp-btn">${spIcon}<span>Dengar di Spotify</span></span></a>
-        <div class="sp-list">${rest.map((e) => `<a class="sp-row" href="${spUrl('episode', e.id)}" target="_blank" rel="noopener">${spCover(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${esc([e.speaker, spMeta(e)].filter(Boolean).join(' · '))}</div></div><span class="sp-play">${playIcon}</span></a>`).join('')}</div>
+        <div class="sp-top"><a ${play(top, 'sp-main')}>${spCover(top)}
+          <div class="sp-tx"><span class="sp-tag">Episod terkini</span><div class="t">${esc(top.title)}</div><div class="m">${esc(top.speaker)}</div><div class="m">${esc(spMeta(top))}</div></div></a>
+          <div class="sp-acts"><a ${play(top, 'sp-btn')}>${ppIcon}<span class="sp-l1">Dengar sekarang</span><span class="sp-l2">Jeda</span></a>
+          <a class="sp-open" href="${spUrl('episode', top.id)}" target="_blank" rel="noopener" aria-label="Buka di Spotify">${spIcon}</a></div></div>
+        <div class="sp-list">${rest.map((e) => `<a ${play(e, 'sp-row')}>${spCover(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${esc([e.speaker, spMeta(e)].filter(Boolean).join(' · '))}</div></div><span class="sp-play">${ppIcon}</span></a>`).join('')}</div>
       </div>`;
+  }
+  // Pemain rasmi Spotify (iFrame API) dalam bar di atas menu bawah; kekal berbunyi walaupun bertukar tab.
+  // App Android sebelum 2.1.12 tidak membenarkan audio berkunci Spotify dalam WebView, jadi pautan dibuka di luar.
+  const spCan = () => !NJS || typeof window.PTNative.spotify === 'function';
+  let spApi, spCtl = null;
+  const loadSpApi = () => (spApi ||= new Promise((ok, no) => {
+    window.onSpotifyIframeApiReady = ok;
+    const sc = Object.assign(document.createElement('script'), { src: 'https://open.spotify.com/embed/iframe-api/v1', async: true });
+    sc.onerror = () => { spApi = null; sc.remove(); no(new Error('spotify')); };
+    document.head.append(sc);
+  }));
+  function spMark(on) {
+    if (S.spNow) S.spNow.on = on;
+    document.querySelectorAll('[data-sp]').forEach((el) => el.classList.toggle('on', on && el.dataset.sp === S.spNow?.id));
+  }
+  function spClose() {
+    try { spCtl?.destroy(); } catch { /* sudah tiada */ }
+    spCtl = null;
+    spMark(false); S.spNow = null;
+    document.getElementById('sp-dock')?.remove();
+    document.body.classList.remove('has-sp');
+  }
+  let spPausedAt = 0;
+  function spPause() { if (S.spNow?.on) { spPausedAt = Date.now(); try { spCtl?.pause(); } catch { /* belum sedia */ } spMark(false); } }
+  async function spPlay(id) {
+    if (!(S.spNow?.id === id && S.spNow.on)) { try { player?.pauseVideo(); } catch { /* tiada video */ } }
+    if (S.spNow?.id === id && spCtl) {
+      if (S.spNow.on) spPause(); else { stopAzan(); spCtl.resume(); spMark(true); }
+      return;
+    }
+    stopAzan();
+    spMark(false);
+    S.spNow = { id, on: false };
+    spMark(true);
+    if (spCtl) { spCtl.loadUri(`spotify:episode:${id}`); spCtl.play(); return; }
+    if (document.getElementById('sp-dock')) return; // pemain sedang dimuatkan; episod terakhir yang ditekan akan dimainkan
+    const dock = Object.assign(document.createElement('div'), { id: 'sp-dock', className: 'sp-dock' });
+    dock.innerHTML = '<button type="button" aria-label="Tutup pemain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="sp-frame"><div></div></div>';
+    dock.firstChild.addEventListener('click', spClose);
+    document.body.append(dock);
+    document.body.classList.add('has-sp');
+    try {
+      const api = await loadSpApi();
+      if (!dock.isConnected) return;
+      api.createController(dock.querySelector('.sp-frame > div'), { uri: `spotify:episode:${S.spNow.id}`, width: '100%', height: 80 }, (c) => {
+        if (!dock.isConnected) { c.destroy(); return; }
+        spCtl = c;
+        const first = S.spNow.id;
+        c.addListener('ready', () => { if (spCtl === c && !c.ptPlayed) { c.ptPlayed = true; if (S.spNow.id !== first) c.loadUri(`spotify:episode:${S.spNow.id}`); c.play(); } });
+        c.addListener('playback_update', (e) => {
+          if (spCtl !== c || e.data.isBuffering) return;
+          const on = !e.data.isPaused;
+          if (on && Date.now() - spPausedAt < 1500) return; // berita lewat sebelum jeda berkuat kuasa
+          if (on && !S.spNow.on) { try { player?.pauseVideo(); } catch { /* tiada video */ } } // dimainkan semula dari bar
+          if (on !== S.spNow.on) spMark(on);
+        });
+      });
+    } catch { spClose(); window.open(spUrl('episode', id), '_blank', 'noopener'); }
   }
   function homeSpotify() {
     if (!S.spotify) {
@@ -822,6 +883,7 @@
         },
         onStateChange: (e) => {
           clearInterval(tick);
+          if (e.data === YT.PlayerState.PLAYING) spPause(); // jangan berbunyi serentak
           if (e.data === YT.PlayerState.PLAYING) tick = setInterval(() => saveProgress(id), 5000);
           if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) saveProgress(id);
         }
@@ -1147,7 +1209,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=67' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=68' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1230,7 +1292,8 @@
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
-    if (act === 'lib-filter') { S.lib.filter = b.dataset.key; S.lib.shown = 60; render(); }
+    if (act === 'sp-play') { if (spCan()) { e.preventDefault(); spPlay(b.dataset.sp); } }
+    else if (act === 'lib-filter') { S.lib.filter = b.dataset.key; S.lib.shown = 60; render(); }
     else if (act === 'lib-more') { S.lib.shown += 100; document.getElementById('lib-results').innerHTML = libResults(); }
     else if (act === 'pl-play') {
       const i = Number(b.dataset.i);
@@ -1292,7 +1355,33 @@
     S.lib.q = e.target.value; S.lib.shown = 60;
     document.getElementById('lib-results').innerHTML = libResults();
   });
-  window.addEventListener('hashchange', render);
+  // Butang back: kembali ke halaman tadi pada kedudukan skrol yang sama.
+  // Setiap entri sejarah diberi kunci; jika kunci sudah ada, pengguna sedang back/forward.
+  const scrollPos = new Map();
+  let navKey;
+  const markNav = () => {
+    navKey = history.state?.k;
+    const back = !!navKey;
+    if (!back) { navKey = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); history.replaceState({ k: navKey }, ''); }
+    return back;
+  };
+  history.scrollRestoration = 'manual';
+  window.addEventListener('scroll', () => { scrollPos.set(navKey, window.scrollY); }, { passive: true });
+  markNav();
+  window.addEventListener('hashchange', () => {
+    const y = history.state?.k ? scrollPos.get(history.state.k) || 0 : 0;
+    const focus = current().startsWith('post/') || S.postFocus;
+    render();
+    const back = markNav(), k = navKey;
+    if (!back || !y || focus) return;
+    // sesetengah bahagian dimuatkan selepas halaman dilukis: betulkan semula, kecuali pengguna sudah menyentuh skrin
+    let touched = false;
+    const stop = () => { touched = true; };
+    for (const ev of ['touchstart', 'wheel', 'keydown']) window.addEventListener(ev, stop, { passive: true, once: true });
+    const fix = () => { if (!touched && navKey === k) window.scrollTo(0, y); };
+    fix();
+    for (const ms of [60, 250, 600]) setTimeout(fix, ms);
+  });
   window.addEventListener('pagehide', () => { const r = current(); if (player && r.startsWith('tonton/')) saveProgress(r.slice(7)); });
 
   // ---------- kesan siaran langsung terus dari YouTube ----------
