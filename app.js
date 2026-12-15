@@ -649,20 +649,48 @@
     document.querySelectorAll('[data-sp]').forEach((el) => el.classList.toggle('on', on && el.dataset.sp === S.spNow?.id));
     spIdle();
   }
-  // Bila dijeda, pemain Spotify memaparkan iklan "Follow" sendiri. Jadi semasa jeda pemain itu disembunyikan
-  // dan bar ringkas kita (gambar, tajuk, baki masa, butang sambung) dipaparkan di tempatnya.
+  // Pemain Spotify memaparkan skrin "Follow" sebaik audio terhenti (jeda, lompat masa) atau melepasi separuh episod,
+  // dan skrin itu tidak boleh ditutup dari luar. Mulai saat itu bar kita mengambil alih paparan; audio tetap dari Spotify.
   function spIdle() {
     const box = document.getElementById('sp-idle'), n = S.spNow;
     if (!box) return;
-    const show = !!n && (n.loading || (!n.on && n.started));
+    if (n?.started && (!n.on || (n.dur && n.pos > n.dur / 2 - 3000))) n.cover = true;
+    const show = !!(n?.started && n.cover);
     box.parentElement.classList.toggle('idle', show);
     if (!show) { box.innerHTML = ''; return; }
-    const e = [...(S.spotify?.episodes || []), ...(S.spAll?.episodes || [])].find((x) => x.id === n.id) || { title: '', speaker: '', img: '' };
-    const left = n.dur ? Math.max(0, Math.round((n.dur - (n.pos || 0)) / 1000)) : e.sec || 0;
-    const pct = n.dur ? Math.min(100, ((n.pos || 0) / n.dur) * 100) : 0;
-    box.innerHTML = `${spCover(e)}<div class="sp-itx"><div class="t">${esc(e.title)}</div><div class="m">${esc([e.speaker, left ? '-' + dur(left) : ''].filter(Boolean).join(' · '))}</div><div class="sp-bar"><i style="width:${pct.toFixed(1)}%"></i></div></div>
-      <a class="sp-iopen" href="${spUrl('episode', n.id)}" target="_blank" rel="noopener" aria-label="Buka di Spotify">${spIcon}</a><button type="button" class="sp-ires" aria-label="Sambung"${n.loading ? ' disabled' : ''}>${ppIcon}</button>`;
-    box.querySelector('.sp-ires').addEventListener('click', () => spPlay(n.id));
+    if (box.dataset.id !== n.id || !box.firstChild) {
+      box.dataset.id = n.id;
+      const e = [...(S.spotify?.episodes || []), ...(S.spAll?.episodes || [])].find((x) => x.id === n.id) || { title: '', speaker: '', img: '' };
+      const skip = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M8 3 4.5 6.5 8 10M5 6.5h8a6.5 6.5 0 0 1 4.6 11.1' : 'M16 3l3.5 3.5L16 10M19 6.5h-8a6.5 6.5 0 0 0-4.6 11.1'}"/><text x="12" y="20.5">15</text></svg>`;
+      box.innerHTML = `${spCover(e)}<div class="sp-itx"><div class="t">${esc(e.title)}</div><div class="m">${esc(e.speaker)}</div>
+        <div class="sp-ctl"><button type="button" data-skip="-15" aria-label="Undur 15 saat">${skip(-1)}</button><input type="range" min="0" max="1000" aria-label="Masa"><button type="button" data-skip="15" aria-label="Maju 15 saat">${skip(1)}</button><span></span></div></div>
+        <div class="sp-side"><a href="${spUrl('episode', n.id)}" target="_blank" rel="noopener" aria-label="Buka di Spotify">${spIcon}</a><button type="button" class="sp-ires">${ppIcon}</button></div>`;
+      box.querySelector('.sp-ires').addEventListener('click', () => spPlay(n.id));
+      box.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => spSeek(n.pos + b.dataset.skip * 1000)));
+      const r = box.querySelector('input');
+      r.addEventListener('input', () => { n.drag = true; spTime(r.value / 1000 * n.dur); });
+      r.addEventListener('change', () => { n.drag = false; spSeek(r.value / 1000 * n.dur); });
+    }
+    const b = box.querySelector('.sp-ires');
+    b.classList.toggle('on', n.on);
+    b.setAttribute('aria-label', n.on ? 'Jeda' : 'Sambung');
+    if (!n.drag) spTime(n.pos);
+  }
+  function spTime(pos) {
+    const n = S.spNow, box = document.getElementById('sp-idle'), r = box?.querySelector('input');
+    if (!r || !n?.dur) return;
+    const k = Math.min(1, Math.max(0, pos / n.dur));
+    r.value = k * 1000;
+    r.style.setProperty('--k', `${(k * 100).toFixed(2)}%`);
+    box.querySelector('.sp-ctl span').textContent = '-' + (dur(Math.round((n.dur - pos) / 1000)) || '0:00');
+  }
+  function spSeek(pos) {
+    const n = S.spNow;
+    if (!n?.dur || !spCtl) return;
+    n.pos = Math.min(n.dur - 1000, Math.max(0, pos));
+    n.seekAt = Date.now();
+    spCtl.seek(Math.floor(n.pos / 1000));
+    spTime(n.pos);
   }
   function spClose() {
     try { spCtl?.destroy(); } catch { /* sudah tiada */ }
@@ -675,19 +703,12 @@
   function spPause() { if (S.spNow?.on) { spPausedAt = Date.now(); try { spCtl?.pause(); } catch { /* belum sedia */ } spMark(false); } }
   async function spPlay(id) {
     if (!(S.spNow?.id === id && S.spNow.on)) { try { player?.pauseVideo(); } catch { /* tiada video */ } }
-    if (S.spNow?.id === id && (spCtl || S.spNow.loading)) {
+    if (S.spNow?.id === id) {
       const n = S.spNow;
       if (n.on) { spPause(); return; }
       stopAzan();
-      if (n.loading || !n.started) { spCtl?.resume(); spMark(true); return; }
-      // Sambung dengan pemain baharu pada saat yang sama: resume() meninggalkan paparan "Follow" Spotify di atas pemain.
-      const at = n.dur && n.pos < n.dur - 1500 ? Math.max(0, Math.floor((n.pos || 0) / 1000)) : 0;
-      try { spCtl.destroy(); } catch { /* sudah tiada */ }
-      spCtl = null; n.loading = true; spMark(true);
-      const fr = document.querySelector('#sp-dock .sp-frame');
-      fr.querySelectorAll(':scope > :not(#sp-idle)').forEach((el) => el.remove());
-      fr.prepend(document.createElement('div'));
-      spMount(fr.firstChild, at);
+      if (n.dur && n.pos >= n.dur - 1500) spSeek(0); // sudah tamat: main dari mula
+      spCtl?.resume(); spMark(true);
       return;
     }
     stopAzan();
@@ -701,48 +722,36 @@
     dock.firstChild.addEventListener('click', spClose);
     document.body.append(dock);
     document.body.classList.add('has-sp');
-    spMount(dock.querySelector('.sp-frame > div'), 0);
-  }
-  async function spMount(slot, at) {
-    const first = S.spNow.id;
     try {
       const api = await loadSpApi();
-      if (!slot.isConnected) return;
-      const dock = slot.closest('#sp-dock');
-      api.createController(slot, { uri: `spotify:episode:${first}`, width: '100%', height: 80 }, (c) => {
+      if (!dock.isConnected) return;
+      const first = S.spNow.id;
+      api.createController(dock.querySelector('.sp-frame > div'), { uri: `spotify:episode:${first}`, width: '100%', height: 80 }, (c) => {
         if (!dock.isConnected) { c.destroy(); return; }
         spCtl = c;
         c.addListener('ready', () => {
           if (spCtl !== c || c.ptPlayed) return;
           c.ptPlayed = true;
-          const n = S.spNow;
-          if (n.id !== first) c.loadUri(`spotify:episode:${n.id}`);
-          else c.ptSeek = at; // lompat selepas mula main: jika bermula dalam keadaan jeda di tengah episod, paparan "Follow" keluar juga
-          n.loading = false;
-          if (n.on) { n.started = false; c.play(); }
-          spIdle();
+          if (S.spNow.id !== first) c.loadUri(`spotify:episode:${S.spNow.id}`);
+          if (S.spNow.on) c.play();
         });
-        c.addListener('playback_update', (e) => {
+        c.addListener('playback_update', ({ data }) => {
           const n = S.spNow;
-          if (spCtl !== c || !n || n.loading) return;
-          if (c.ptSeek && n.id !== first) c.ptSeek = 0;
-          if (c.ptSeek) {
-            if (e.data.isPaused) return;
-            if (e.data.position < c.ptSeek * 1000 - 3000 && !(c.ptSought && Date.now() - c.ptSought > 5000)) { if (!c.ptSought) { c.ptSought = Date.now(); c.seek(c.ptSeek); } return; }
-            c.ptSeek = 0;
+          if (spCtl !== c || !n) return;
+          if (data.playingURI === `spotify:episode:${n.id}` && data.position > 0) {
+            if (n.started && data.isPaused) n.cover = true; // terhenti walau sekejap: skrin "Follow" akan keluar
+            if (data.duration && !(Date.now() - n.seekAt < 1500)) { n.pos = data.position; n.dur = data.duration; }
+            if (!data.isPaused) n.started = true;
           }
-          if (e.data.isBuffering) return;
-          if (e.data.playingURI === `spotify:episode:${n.id}` && e.data.position > 0) {
-            if (e.data.duration) { n.pos = e.data.position; n.dur = e.data.duration; }
-            if (!e.data.isPaused) n.started = true;
-          }
-          const on = !e.data.isPaused;
+          if (data.isBuffering) { spIdle(); return; }
+          const on = !data.isPaused;
           if (on && Date.now() - spPausedAt < 1500) return; // berita lewat sebelum jeda berkuat kuasa
+          if (!on && n.on && Date.now() - n.seekAt < 1500) return; // terhenti sekejap semasa lompat masa
           if (on && !n.on) { try { player?.pauseVideo(); } catch { /* tiada video */ } } // dimainkan semula dari bar
-          if (on !== n.on) spMark(on);
+          if (on !== n.on) spMark(on); else spIdle();
         });
       });
-    } catch { spClose(); window.open(spUrl('episode', first), '_blank', 'noopener'); }
+    } catch { spClose(); window.open(spUrl('episode', id), '_blank', 'noopener'); }
   }
   function homeSpotify() {
     if (!S.spotify) {
@@ -1301,7 +1310,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=70' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=71' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
