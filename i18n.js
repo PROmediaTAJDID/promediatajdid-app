@@ -14,7 +14,7 @@ window.I18N = (() => {
     'Kuliah terbaru': 'Latest lectures', 'Lihat semua': 'See all', 'Sambung tonton': 'Continue watching',
     'Siri kuliah': 'Lecture series', 'Semua playlist': 'All playlists', 'Kuliah': 'Lecture',
     'Akan datang': 'Upcoming', 'Rakaman Live': 'Live Recording',
-    'Dasar Privasi': 'Privacy Policy', 'Rakaman Live terkini': 'Latest live recordings',
+    'Dasar Privasi': 'Privacy Policy', 'Audio Spotify': 'Spotify Audio', 'Semua episod': 'All episodes', 'Episod terkini': 'Latest episode', 'Dengar di Spotify': 'Listen on Spotify', 'Rakaman Live terkini': 'Latest live recordings',
     'SEDANG LIVE': 'LIVE NOW', 'Live sekarang': 'Live now', 'Sedang dimainkan': 'Now playing', 'LIVE AKAN DATANG': 'UPCOMING LIVE', 'Sedang berlangsung': 'Live now',
     'Semua': 'All', 'Disimpan': 'Saved', 'Simpan': 'Save', 'Lain-lain': 'Others',
     'Kongsi': 'Share', 'Buka YouTube': 'Open YouTube', 'Skrin tonton': 'Watch screen', 'Tonton di YouTube': 'Watch on YouTube',
@@ -91,7 +91,7 @@ window.I18N = (() => {
     [/Sedang berlangsung/g, 'Live now'], [/✓ Ditonton/g, '✓ Watched'], [/Siri terkini:/g, 'Latest episode:'],
     [/(\d+)\/(\d+) ditonton/g, '$1/$2 watched'], [/ kuliah\b/g, ' lectures'], [/ video · main berturut-turut/g, ' videos · plays in order'],
     [/Senarai dikemas kini/g, 'List updated'], [/Tonton seterusnya/g, 'Watch next'], [/Tonton semula/g, 'Watch again'],
-    [/· Kuliah /g, '· Lecture '], [/(Subuh|Zohor|Asar|Maghrib|Isyak) esok/g, '$1 tomorrow'], [/Siri (\d+)/g, 'Episode $1']
+    [/\b(\d+)j(?=\s(\d+m\b|·)|$)/g, '$1h'], [/· Kuliah /g, '· Lecture '], [/(Subuh|Zohor|Asar|Maghrib|Isyak) esok/g, '$1 tomorrow'], [/Siri (\d+)/g, 'Episode $1']
   ];
   const INFO = '.m, .muted, .foot, .solat, .btn, .prog, .badge, .post-h small';
   const SKIP = '.t, .watch-title, script, style, textarea';

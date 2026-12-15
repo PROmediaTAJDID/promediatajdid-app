@@ -204,7 +204,6 @@
     // Kuliah terbaru: tanpa siaran live (rakaman live ada dalam tab Live)
     const latest = fv.filter((v) => v !== heroV && v.live === 'none' && !isLiveTitle(v.title)).slice(0, 6);
     const cl = clips().slice(0, 10);
-    const ser = S.series.slice(0, 4);
     return `<div class="stack">
       ${window.Solat ? Solat.shell() : ''}
       ${hero(heroV)}
@@ -213,7 +212,7 @@
       ${cl.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Klip Pendek</h2><a class="more" href="#klip">Lihat semua</a></div><div class="strip">${cl.map(tile).join('')}</div></section>` : ''}
       ${homePosts()}
       <section class="sec"><div class="sec-head"><h2 class="h-sec">Kuliah terbaru</h2><a class="more" href="#penuh">Lihat semua</a></div><div class="list">${latest.map(row).join('')}</div></section>
-      ${ser.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Siri kuliah</h2><a class="more" href="#playlist">Semua playlist</a></div><div class="grid2">${ser.map(seriesCard).join('')}</div></section>` : ''}
+      ${homeSpotify()}
       ${window.Zikir || window.Kiblat ? `<section class="sec"><div class="tools">${window.Zikir ? Zikir.homeCard() : ''}${window.Kiblat ? Kiblat.homeCard() : ''}</div></section>` : ''}
       ${updatedLine()}
     </div>`;
@@ -563,6 +562,42 @@
     }
     const inner = homePostsInner();
     return inner ? `<section class="sec" id="home-posts">${inner}</section>` : '';
+  }
+
+  // ---------- Audio Spotify (episod terkini podcast PROmediaTAJDID, data/spotify.json) ----------
+  // Pautan dibuka dalam app Spotify (jika dipasang) atau pelayar.
+  const spIcon = '<svg class="sp-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1ED760"/><path d="M5.4 8.4c4.4-1.3 9.6-.8 13.2 1.4M6 12.1c3.8-1.1 8-.6 11.2 1.3M6.6 15.5c3.1-.9 6.4-.5 9.1 1.1" fill="none" stroke="#111" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+  const spUrl = (kind, id) => `https://open.spotify.com/${kind}/${encodeURIComponent(id)}`;
+  const spDur = (s) => { const m = Math.max(1, Math.round(s / 60)); return (m < 60 ? `${m} min` : `${Math.floor(m / 60)}j${m % 60 ? ` ${m % 60}m` : ''}`).replace(/ /g, '\u00a0'); };
+  const spMeta = (e) => [e.sec ? spDur(e.sec) : '', e.at ? rel(e.at) : ''].filter(Boolean).join(' · ');
+  const spCover = (e) => `<span class="sp-cover">${e.img ? `<img src="${esc(e.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+  async function loadSpotify() {
+    if (S.spotify) return S.spotify;
+    const r = await fetch('data/spotify.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    S.spotify = await r.json();
+    return S.spotify;
+  }
+  function homeSpotifyInner() {
+    const d = S.spotify;
+    const [top, ...rest] = (d?.episodes || []).slice(0, 5);
+    if (!top) return '';
+    return `<div class="sec-head"><h2 class="h-sec">Audio Spotify</h2><a class="more" href="${spUrl('show', d.show)}" target="_blank" rel="noopener">Semua episod</a></div>
+      <div class="sp">
+        <a class="sp-top" href="${spUrl('episode', top.id)}" target="_blank" rel="noopener">${spCover(top)}
+          <div class="sp-tx"><span class="sp-tag">Episod terkini</span><div class="t">${esc(top.title)}</div><div class="m">${esc(top.speaker)}</div><div class="m">${esc(spMeta(top))}</div></div>
+          <span class="sp-btn">${spIcon}<span>Dengar di Spotify</span></span></a>
+        <div class="sp-list">${rest.map((e) => `<a class="sp-row" href="${spUrl('episode', e.id)}" target="_blank" rel="noopener">${spCover(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${esc([e.speaker, spMeta(e)].filter(Boolean).join(' · '))}</div></div><span class="sp-play">${playIcon}</span></a>`).join('')}</div>
+      </div>`;
+  }
+  function homeSpotify() {
+    if (!S.spotify) {
+      loadSpotify().then(() => { const el = document.getElementById('home-spotify'); if (el) { el.innerHTML = homeSpotifyInner(); el.hidden = !el.innerHTML; } }).catch(() => {});
+      return '<section class="sec" id="home-spotify" hidden></section>';
+    }
+    const inner = homeSpotifyInner();
+    return inner ? `<section class="sec" id="home-spotify">${inner}</section>` : '';
   }
 
   function postResults() {
@@ -1112,7 +1147,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=66' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=67' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
