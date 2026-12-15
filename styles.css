@@ -617,8 +617,8 @@ html[data-theme="light"] .solat-five li.on span { color: rgba(255,255,255,.85); 
 .post-f span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .post-f svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .post-f a { color: var(--red-text); font-weight: 700; }
-.subtabs.n4 { --n: 4; }
-.subtabs.n4 a { font-size: 12px; letter-spacing: -.2px; padding: 0; }
+.subtabs.n5 { --n: 5; }
+.subtabs.n5 a { font-size: 12px; letter-spacing: -.2px; padding: 0; }
 
 /* Post terkini di tab Utama */
 .ptile { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; color: inherit; }
@@ -667,3 +667,10 @@ svg.pp { width: 18px; height: 18px; fill: currentColor; stroke: none; }
 .sp-dock > button svg { width: 16px; height: 16px; }
 body.has-sp { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 128px); }
 html[data-theme="dark"] .sp { box-shadow: 0 0 0 1px #2C2C2C; }
+
+/* Sub-tab Spotify */
+.sp-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.sp-count p { margin: 0; }
+.sp-ext { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 13px; font-weight: 700; }
+.sp-ext .sp-ic { width: 18px; height: 18px; }
+.sp-all .sp-row { content-visibility: auto; contain-intrinsic-size: auto 80px; }

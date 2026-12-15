@@ -14,7 +14,7 @@
 
   const ROUTES = [
     ['#utama', 'Utama'], ['#donate', 'Donate (sumbangan)'], ['#live', 'Live'],
-    ['#penuh', 'Video: Kuliah Penuh'], ['#klip', 'Video: Klip'], ['#playlist', 'Video: Playlist'],
+    ['#penuh', 'Video: Kuliah'], ['#klip', 'Video: Klip'], ['#playlist', 'Video: Playlist'],
     ['#zikir', 'Zikir pagi & petang'], ['#tetapan', 'Tetapan (Ikuti kami)'], ['yt', 'Satu video YouTube…']
   ];
   const TPL = [

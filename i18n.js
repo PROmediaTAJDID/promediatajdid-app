@@ -14,7 +14,7 @@ window.I18N = (() => {
     'Kuliah terbaru': 'Latest lectures', 'Lihat semua': 'See all', 'Sambung tonton': 'Continue watching',
     'Siri kuliah': 'Lecture series', 'Semua playlist': 'All playlists', 'Kuliah': 'Lecture',
     'Akan datang': 'Upcoming', 'Rakaman Live': 'Live Recording',
-    'Dasar Privasi': 'Privacy Policy', 'Audio Spotify': 'Spotify Audio', 'Semua episod': 'All episodes', 'Episod terkini': 'Latest episode', 'Dengar sekarang': 'Listen now', 'Jeda': 'Pause', 'Buka di Spotify': 'Open in Spotify', 'Tutup pemain': 'Close player', 'Rakaman Live terkini': 'Latest live recordings',
+    'Dasar Privasi': 'Privacy Policy', 'Audio Spotify': 'Spotify Audio', 'Semua episod': 'All episodes', 'Memuatkan semua episod…': 'Loading all episodes…', 'Tiada episod sepadan.': 'No matching episodes.', 'Cari episod': 'Search episodes', 'Episod tidak dapat dimuatkan. Semak sambungan internet.': 'Episodes could not be loaded. Check your internet connection.', 'Episod terkini': 'Latest episode', 'Dengar sekarang': 'Listen now', 'Jeda': 'Pause', 'Buka di Spotify': 'Open in Spotify', 'Tutup pemain': 'Close player', 'Rakaman Live terkini': 'Latest live recordings',
     'SEDANG LIVE': 'LIVE NOW', 'Live sekarang': 'Live now', 'Sedang dimainkan': 'Now playing', 'LIVE AKAN DATANG': 'UPCOMING LIVE', 'Sedang berlangsung': 'Live now',
     'Semua': 'All', 'Disimpan': 'Saved', 'Simpan': 'Save', 'Lain-lain': 'Others',
     'Kongsi': 'Share', 'Buka YouTube': 'Open YouTube', 'Skrin tonton': 'Watch screen', 'Tonton di YouTube': 'Watch on YouTube',
@@ -77,7 +77,7 @@ window.I18N = (() => {
   };
   // Padanan seluruh teks dengan corak
   const P = [
-    [/^([\d,.]+) kuliah$/, '$1 lectures'], [/^([\d,.]+) klip$/, '$1 clips'], [/^([\d,.]+) siaran$/, '$1 broadcasts'],
+    [/^([\d,.]+) kuliah$/, '$1 lectures'], [/^([\d,.]+) episod$/, '$1 episodes'], [/^([\d,.]+) klip$/, '$1 clips'], [/^([\d,.]+) siaran$/, '$1 broadcasts'],
     [/^([\d,.]+) playlist$/, '$1 playlists'], [/^([\d,.]+) video$/, '$1 videos'],
     [/^Tunjuk lagi \(([\d,.]+) lagi\)$/, 'Show more ($1 more)'], [/^Lagi dari (.+)$/, 'More from $1'],
     [/^(\d+)j (\d+)m (\d+)s$/, '$1h $2m $3s'],

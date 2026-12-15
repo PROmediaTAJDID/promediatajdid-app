@@ -280,11 +280,12 @@
     return list;
   }
 
-  // Sub-tab dalam tab Media: Kuliah Penuh | Klip | Playlist | Post
-  const subTabs = (on) => `<h1 class="h-page">Media</h1><nav class="subtabs n4" aria-label="Media">` +
-    `<a href="#penuh"${on === 'penuh' ? ' aria-current="page"' : ''}>Kuliah Penuh</a>` +
+  // Sub-tab dalam tab Media: Kuliah | Klip | Playlist | Spotify | Post
+  const subTabs = (on) => `<h1 class="h-page">Media</h1><nav class="subtabs n5" aria-label="Media">` +
+    `<a href="#penuh"${on === 'penuh' ? ' aria-current="page"' : ''}>${window.I18N?.lang === 'en' ? 'Lectures' : 'Kuliah'}</a>` +
     `<a href="#klip"${on === 'klip' ? ' aria-current="page"' : ''}>Klip</a>` +
     `<a href="#playlist"${on === 'playlist' ? ' aria-current="page"' : ''}>Playlist</a>` +
+    `<a href="#spotify"${on === 'spotify' ? ' aria-current="page"' : ''}>Spotify</a>` +
     `<a href="#post"${on === 'post' ? ' aria-current="page"' : ''}>Post</a></nav>`;
 
   function pagePenuh() {
@@ -579,20 +580,59 @@
     S.spotify = await r.json();
     return S.spotify;
   }
+  // Pautan biasa ke Spotify; tekanan ditangkap oleh act "sp-play" untuk main terus dalam app jika boleh.
+  const spLink = (e, cls) => `class="${cls}${S.spNow?.id === e.id && S.spNow.on ? ' on' : ''}" data-act="sp-play" data-sp="${esc(e.id)}" href="${spUrl('episode', e.id)}" target="_blank" rel="noopener"`;
+  const spRow = (e) => `<a ${spLink(e, 'sp-row')}>${spCover(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${esc([e.speaker, spMeta(e)].filter(Boolean).join(' · '))}</div></div><span class="sp-play">${ppIcon}</span></a>`;
   function homeSpotifyInner() {
     const d = S.spotify;
     const [top, ...rest] = (d?.episodes || []).slice(0, 5);
     if (!top) return '';
-    // Pautan biasa ke Spotify; tekanan ditangkap oleh act "sp-play" untuk main terus dalam app jika boleh.
-    const play = (e, cls) => `class="${cls}${S.spNow?.id === e.id && S.spNow.on ? ' on' : ''}" data-act="sp-play" data-sp="${esc(e.id)}" href="${spUrl('episode', e.id)}" target="_blank" rel="noopener"`;
-    return `<div class="sec-head"><h2 class="h-sec">Audio Spotify</h2><a class="more" href="${spUrl('show', d.show)}" target="_blank" rel="noopener">Semua episod</a></div>
+    return `<div class="sec-head"><h2 class="h-sec">Audio Spotify</h2><a class="more" href="#spotify">Semua episod</a></div>
       <div class="sp">
-        <div class="sp-top"><a ${play(top, 'sp-main')}>${spCover(top)}
+        <div class="sp-top"><a ${spLink(top, 'sp-main')}>${spCover(top)}
           <div class="sp-tx"><span class="sp-tag">Episod terkini</span><div class="t">${esc(top.title)}</div><div class="m">${esc(top.speaker)}</div><div class="m">${esc(spMeta(top))}</div></div></a>
-          <div class="sp-acts"><a ${play(top, 'sp-btn')}>${ppIcon}<span class="sp-l1">Dengar sekarang</span><span class="sp-l2">Jeda</span></a>
+          <div class="sp-acts"><a ${spLink(top, 'sp-btn')}>${ppIcon}<span class="sp-l1">Dengar sekarang</span><span class="sp-l2">Jeda</span></a>
           <a class="sp-open" href="${spUrl('episode', top.id)}" target="_blank" rel="noopener" aria-label="Buka di Spotify">${spIcon}</a></div></div>
-        <div class="sp-list">${rest.map((e) => `<a ${play(e, 'sp-row')}>${spCover(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${esc([e.speaker, spMeta(e)].filter(Boolean).join(' · '))}</div></div><span class="sp-play">${ppIcon}</span></a>`).join('')}</div>
+        <div class="sp-list">${rest.map(spRow).join('')}</div>
       </div>`;
+  }
+  // Sub-tab Spotify (tab Media): semua episod podcast, data/spotify-semua.json
+  const SP_CHIPS = [
+    ['maza', "Prof Dato' Dr MAZA", /maza/i], ['rozaimi', 'Prof Dr Rozaimi Ramle', /rozaimi/i], ['fikrah', 'PODCAST Fikrah Dan Hujah', /fikrah dan huj/i],
+    ['salman', 'Ustaz Salman Ali', /salman ali/i], ['forum', 'Forum', /forum/i], ['basit', "Dato' Dr Abdul Basit", /abdul basit/i], ['zakir', 'Dr Zakir Naik', /zakir naik/i]
+  ];
+  const spText = (e) => `${e.speaker} ${e.title}`;
+  async function loadSpAll() {
+    if (S.spAll) return S.spAll;
+    const r = await fetch('data/spotify-semua.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    S.spAll = await r.json();
+    return S.spAll;
+  }
+  function pageSpotify() {
+    if (!S.spAll) {
+      loadSpAll().then(() => { if (current() === 'spotify') render(); })
+        .catch(() => { const p = view.querySelector('.loading'); if (p && current() === 'spotify') p.textContent = 'Episod tidak dapat dimuatkan. Semak sambungan internet.'; });
+      return `<div class="stack">${subTabs('spotify')}<p class="loading">Memuatkan semua episod…</p></div>`;
+    }
+    const f = S.spFilter || 'semua';
+    const chip = (key, label) => `<button type="button" class="chip" data-act="sp-filter" data-key="${key}" aria-pressed="${f === key}">${esc(label)}</button>`;
+    return `<div class="stack">
+      ${subTabs('spotify')}
+      ${searchBox('sp-q', S.spQ || '', 'Cari tajuk atau penceramah', 'Cari episod')}
+      <div class="chips" role="group" aria-label="Penapis">${chip('semua', 'Semua')}${SP_CHIPS.map(([k, n]) => chip(k, n)).join('')}</div>
+      <div id="sp-results">${spResults()}</div>
+    </div>`;
+  }
+  function spResults() {
+    const words = (S.spQ || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const re = SP_CHIPS.find(([k]) => k === S.spFilter)?.[2];
+    const all = S.spAll.episodes.filter((e) => (!re || re.test(spText(e))) && (!words.length || words.every((w) => spText(e).toLowerCase().includes(w))));
+    if (!all.length) return '<p class="empty">Tiada episod sepadan.</p>';
+    const shown = all.slice(0, S.spShown || 40);
+    return `<div class="sp-count"><p class="muted">${all.length.toLocaleString(LOC)} episod</p><a class="sp-ext" href="${spUrl('show', S.spAll.show)}" target="_blank" rel="noopener">${spIcon}<span>Buka di Spotify</span></a></div>
+      <div class="sp sp-all"><div class="sp-list">${shown.map(spRow).join('')}</div></div>` +
+      (all.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="sp-more">Tunjuk lagi (${(all.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '');
   }
   // Pemain rasmi Spotify (iFrame API) dalam bar di atas menu bawah; kekal berbunyi walaupun bertukar tab.
   // App Android sebelum 2.1.12 tidak membenarkan audio berkunci Spotify dalam WebView, jadi pautan dibuka di luar.
@@ -1182,8 +1222,8 @@
     window.scrollTo(0, y);
   }
 
-  // Leret jari ke kiri/kanan untuk tukar sub-tab dalam tab Media (Kuliah Penuh | Klip | Playlist | Post)
-  const SUB_ROUTES = ['penuh', 'klip', 'playlist', 'post'];
+  // Leret jari ke kiri/kanan untuk tukar sub-tab dalam tab Media (Kuliah | Klip | Playlist | Spotify | Post)
+  const SUB_ROUTES = ['penuh', 'klip', 'playlist', 'spotify', 'post'];
   let swipe = null;
   view.addEventListener('touchstart', (e) => {
     swipe = null;
@@ -1209,7 +1249,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=68' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=69' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1225,13 +1265,13 @@
     const r = current();
     stopPlayer();
     if (r !== 'tetapan' && azanAudio && !S.azanLive) stopAzan();
-    const tab = r.startsWith('siri/') || r === 'zon' || r === 'zikir' || r.startsWith('zikir/') || r === 'kiblat' ? 'utama' : r === 'pustaka' || r === 'klip' || r === 'post' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
+    const tab = r.startsWith('siri/') || r === 'zon' || r === 'zikir' || r.startsWith('zikir/') || r === 'kiblat' ? 'utama' : r === 'pustaka' || r === 'klip' || r === 'spotify' || r === 'post' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
     // peralihan: tab di kanan masuk dari kanan, tab di kiri masuk dari kiri
     const iNew = TAB_ORDER.indexOf(tab), iOld = TAB_ORDER.indexOf(S.lastTab);
     const slide = S.lastTab && tab !== S.lastTab && iNew >= 0 && iOld >= 0 ? (iNew > iOld ? 'from-right' : 'from-left') : '';
     S.lastTab = tab;
-    // sub-tab dalam tab Video (Kuliah Penuh | Klip | Playlist): kandungan meluncur ikut arah, penanda putih turut bergerak
-    const sub = r === 'penuh' ? 0 : r === 'klip' ? 1 : r === 'playlist' || r.startsWith('playlist/') ? 2 : r === 'post' ? 3 : undefined;
+    // sub-tab dalam tab Video (Kuliah | Klip | Playlist | Spotify | Post): kandungan meluncur ikut arah, penanda putih turut bergerak
+    const sub = r === 'penuh' ? 0 : r === 'klip' ? 1 : r === 'playlist' || r.startsWith('playlist/') ? 2 : r === 'spotify' ? 3 : r === 'post' ? 4 : undefined;
     const prevSub = S.lastSub;
     S.lastSub = sub;
     const subMove = !slide && sub !== undefined && prevSub !== undefined && sub !== prevSub && r.indexOf('/') < 0;
@@ -1247,6 +1287,7 @@
     else if (r === 'donate') html = pageDonate();
     else if (r === 'tetapan') html = pageTetapan();
     else if (r === 'klip') html = pageKlip();
+    else if (r === 'spotify') html = pageSpotify();
     else if (r === 'post') html = pagePost();
     else if (r === 'live') html = pageLive();
     else if (r === 'tonton-live') { location.replace('#live'); return; }
@@ -1293,6 +1334,8 @@
     if (!b) return;
     const act = b.dataset.act;
     if (act === 'sp-play') { if (spCan()) { e.preventDefault(); spPlay(b.dataset.sp); } }
+    else if (act === 'sp-filter') { S.spFilter = b.dataset.key; S.spShown = 40; render(); }
+    else if (act === 'sp-more') { S.spShown = (S.spShown || 40) + 60; document.getElementById('sp-results').innerHTML = spResults(); }
     else if (act === 'lib-filter') { S.lib.filter = b.dataset.key; S.lib.shown = 60; render(); }
     else if (act === 'lib-more') { S.lib.shown += 100; document.getElementById('lib-results').innerHTML = libResults(); }
     else if (act === 'pl-play') {
@@ -1348,6 +1391,7 @@
   view.addEventListener('input', (e) => {
     if (e.target.id === 'zon-q') { Solat.zoneList(e.target.value); return; }
     if (e.target.id === 'post-q') { S.postQ = e.target.value; S.postShown = 15; document.getElementById('post-results').innerHTML = postResults(); return; }
+    if (e.target.id === 'sp-q') { S.spQ = e.target.value; S.spShown = 40; document.getElementById('sp-results').innerHTML = spResults(); return; }
     if (e.target.id === 'klip-q') { S.klipQ = e.target.value; S.klipShown = 60; document.getElementById('klip-results').innerHTML = klipResults(); return; }
     if (e.target.id === 'live-q') { S.liveQ = e.target.value; S.liveShown = 60; liveSearch(); return; }
     if (e.target.id === 'pl-q') { S.plQ = e.target.value; document.getElementById('pl-results').innerHTML = plResults(); return; }
