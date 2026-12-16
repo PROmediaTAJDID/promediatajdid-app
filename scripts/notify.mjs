@@ -116,12 +116,20 @@ async function main() {
     }
   }
 
+  // Ramai video serentak: yang sudah dikendalikan oleh Worker pt-push (semakan setiap 2 minit) tidak perlu dalam ringkasan.
+  if (vids.length > MAX_EACH) {
+    try {
+      const r = await fetch('https://push.promediatajdid.tv/live', { signal: AbortSignal.timeout(8000) });
+      const done = new Set(((await r.json()).videos || []).map((v) => v.id));
+      for (let i = vids.length; i--;) if (done.has(vids[i].id)) vids.splice(i, 1);
+    } catch { /* Worker tidak menjawab: hantar ringkasan seperti biasa */ }
+  }
   if (vids.length > MAX_EACH) {
     await send({ tag: 'video', headMs: 'Video baru', headEn: 'New videos', bodyMs: `${vids.length} video baru dari PROmediaTAJDID`, bodyEn: `${vids.length} new videos from PROmediaTAJDID`, url: SITE + '#utama', vid: vids[0].id });
   } else {
     for (const v of vids) {
       const short = v.ch === 'short';
-      await send({ tag: 'video', id: v.id, headMs: short ? 'Klip baru' : 'Kuliah baru', headEn: short ? 'New clip' : 'New lecture', bodyMs: v.title, bodyEn: v.title, url: `${SITE}#tonton/${v.id}`, vid: v.id });
+      await send({ tag: 'video', id: v.id, headMs: short ? 'Klip baru' : 'Kuliah baru', headEn: short ? 'New clip' : 'New lecture', bodyMs: v.title, bodyEn: v.title, url: `${SITE}#tonton/${v.id}`, vid: v.id, idem: `pt-video-${v.id}` }); // kunci sama dengan Worker pt-push
     }
   }
   for (const { v, kind } of lives.slice(0, MAX_EACH)) {

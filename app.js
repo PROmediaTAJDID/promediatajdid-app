@@ -110,6 +110,7 @@
     }
     S.videos = (S.data.videos || []).filter((v) => v && v.id);
     S.byId = new Map(S.videos.map((v) => [v.id, v]));
+    mergeServerVideos();
     S.series = buildSeries(S.videos);
   }
 
@@ -916,7 +917,8 @@
   }
 
   function pageTonton(id) {
-    const v = S.byId.get(id) || S.penuhById?.get(id) || S.klipById?.get(id) || S.liveById?.get(id) || { id, title: 'Video YouTube', ch: 'full', live: 'none' };
+    const v = S.byId.get(id) || S.penuhById?.get(id) || S.klipById?.get(id) || S.liveById?.get(id) || { id, title: 'Video YouTube', ch: 'full', live: 'none', unknown: true };
+    if (v.unknown) setTimeout(checkLive, 0); // mungkin video baru dari notifikasi: ambil butirannya dari pelayan
     const isSaved = saved().has(id);
     let more = [];
     let moreTitle = '';
@@ -1348,7 +1350,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=75' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=76' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1582,6 +1584,24 @@
   const LIVE_API = 'https://push.promediatajdid.tv/live';
   const ymdOf = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
   const liveTitle = (t) => String(t || '').replace(/^\s*\(?\s*\u{1F534}?\s*live\s*\)?\s*/iu, '').replace(/^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\s*/, '').trim() || t;
+  // Klip & kuliah baru dari Worker (semakan setiap 2 minit): masuk senarai terus, tanpa tunggu GitHub.
+  function mergeServerVideos() {
+    let n = 0;
+    for (const x of S.srvVideos || []) {
+      if (!x?.id || S.byId.has(x.id)) continue;
+      const p = x.ch === 'full' ? parseRaw(x.title) : { title: x.title };
+      const v = { id: x.id, ch: x.ch, rawTitle: x.title, title: p.title, speaker: p.speaker || null, topic: p.topic || p.title, date: p.date || null,
+        speakerKey: p.speaker ? normSp(p.speaker) : null, published: x.published, duration: x.duration || null, embed: x.embed, live: 'none' };
+      S.videos.push(v); S.byId.set(v.id, v); n++;
+      if (v.ch === 'short' && S.klip && !S.klipById.has(v.id)) { S.klip.unshift(v); S.klipById.set(v.id, v); }
+      if (v.ch === 'full' && S.penuh && !S.penuhById.has(v.id)) { S.penuh.unshift(v); S.penuhById.set(v.id, v); }
+      // Video ini sedang dibuka dari notifikasi: lengkapkan tajuk tanpa memulakan semula pemain.
+      const h = current() === 'tonton/' + v.id && view.querySelector('.watch-title');
+      if (h) { h.textContent = ttl(v); if (h.nextElementSibling) h.nextElementSibling.textContent = meta(v); document.title = `${ttl(v)} · PROmediaTAJDID`; }
+    }
+    if (n) S.videos.sort((a, b) => Date.parse(b.published || 0) - Date.parse(a.published || 0));
+    return n;
+  }
   async function syncLiveServer() {
     let j;
     try {
@@ -1590,6 +1610,7 @@
       j = await r.json();
     } catch { return false; }
     if (!Array.isArray(j.live) || !Array.isArray(j.upcoming)) return false;
+    if (Array.isArray(j.videos)) { S.srvVideos = j.videos; if (mergeServerVideos()) S.vidDirty = true; }
     const on = new Set(j.live.map((x) => x.id));
     for (const x of [...j.live, ...j.upcoming]) {
       const state = on.has(x.id) ? 'live' : 'upcoming';
@@ -1626,7 +1647,12 @@
       const r = current();
       const dirty = S.liveDirty; S.liveDirty = false;
       if ((r === 'live' || r === 'utama') && (before !== S.liveId || was || dirty)) render();
-      else { if (r === 'live') refreshLiveList(); livePill(); }
+      else {
+        if (r === 'live') refreshLiveList();
+        if (S.vidDirty && ['utama', 'klip', 'penuh'].includes(r) && document.activeElement?.type !== 'search') { const y = window.scrollY; render(); window.scrollTo(0, y); }
+        livePill();
+      }
+      S.vidDirty = false;
       // Skrin tonton siaran live: kemas kini bilangan penonton tanpa memulakan semula pemain.
       const tw = document.getElementById('tonton-viewers');
       if (tw) { const tv = S.byId.get(tw.dataset.id); if (tv) tw.textContent = tv.live === 'live' ? watching(tv) : ''; }
