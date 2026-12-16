@@ -57,7 +57,30 @@ async function readFeed(channel) {
   if (process.env.FEED_DIR) {
     return fs.readFile(path.join(process.env.FEED_DIR, `${channel.id}.xml`), 'utf8');
   }
-  return getText(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel.id}`);
+  // YouTube kadang-kadang memulangkan 503/404 untuk suapan channel_id (16 Dis 2026: berjam-jam),
+  // tetapi suapan senarai muat naik (UU...) bagi channel yang sama masih berfungsi.
+  const base = 'https://www.youtube.com/feeds/videos.xml?';
+  let last;
+  for (const q of [`channel_id=${channel.id}`, `playlist_id=UU${channel.id.slice(2)}`]) {
+    try {
+      const xml = await getText(base + q);
+      if (xml.includes('<yt:videoId>')) return xml;
+      last = new Error(`suapan kosong ${q}`);
+    } catch (err) { last = err; }
+    console.log(`Suapan gagal, cuba sumber lain: ${last.message}`);
+  }
+  throw last;
+}
+
+// Sandaran terakhir bila kedua-dua suapan RSS gagal: YouTube Data API (1 unit kuota).
+async function recentFromApi(channel) {
+  const j = await getJson(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=15&playlistId=UU${channel.id.slice(2)}&key=${API_KEY}`);
+  return (j.items || []).filter((it) => it.contentDetails?.videoId).map((it) => ({
+    id: it.contentDetails.videoId,
+    ch: channel.key,
+    rawTitle: (it.snippet?.title || '').trim(),
+    published: (it.contentDetails.videoPublishedAt || it.snippet?.publishedAt || '').replace(/Z$/, '+00:00')
+  }));
 }
 
 function parseFeed(xml, chKey) {
@@ -214,7 +237,11 @@ async function main() {
   const feeds = []; // { key, ids, oldest } untuk kesan video yang dipadam / dijadikan peribadi
   for (const ch of CONFIG.channels) {
     try {
-      const items = parseFeed(await readFeed(ch), ch.key);
+      let items;
+      try { items = parseFeed(await readFeed(ch), ch.key); } catch (err) {
+        if (!API_KEY || process.env.FEED_DIR) throw err;
+        items = await recentFromApi(ch);
+      }
       for (const it of items) byId.set(it.id, { ...(byId.get(it.id) || {}), ...it });
       if (items.length) feeds.push({ key: ch.key, ids: new Set(items.map((i) => i.id)), oldest: Math.min(...items.map((i) => Date.parse(i.published) || Infinity)) });
       console.log(`${ch.name}: ${items.length} dalam suapan`);
