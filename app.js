@@ -1356,7 +1356,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=79' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=80' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1702,9 +1702,12 @@
     idle(() => {
       loadViews().then(() => { if (S.views && document.activeElement?.type !== 'search' && !player) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
     });
-    afterIntro(() => idle(() => {
+    let heavy = false; // sekali sahaja: semasa intro menunggu sentuhan, atau selepas ia selesai
+    const lists = () => { if (heavy) return; heavy = true; idle(() => {
       loadPenuh().catch(() => {}); loadKlip().catch(() => {}); loadLive().catch(() => {});
-    }));
+    }); };
+    window.addEventListener('pt-intro-hold', lists, { once: true });
+    afterIntro(lists);
   });
   // App ditutup semasa halaman zon masih terbuka: beritahu app Android sekarang.
   if (NJS && store.get('zonPend', 0)) { store.set('zonPend', 0); window.PTSync(); }
