@@ -139,7 +139,10 @@ function videoItem(l, now) {
 function shortItem(l) {
   const id = l.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId || (l.entityId || '').replace(/^shorts-shelf-item-/, '');
   const title = l.overlayMetadata?.primaryText?.content || '';
-  const n = viewsNum(l.overlayMetadata?.secondaryText?.content);
+  // Format lama: secondaryText; format baru (Dis 2026): secondRow.metadataParts[].text
+  const om = l.overlayMetadata || {};
+  const n = [om.secondaryText?.content, ...(om.secondRow?.metadataParts || []).map((p) => p.text?.content)]
+    .map(viewsNum).find((x) => x != null);
   if (id && n != null) VIEWS[id] = n;
   return id && title ? { id, t: title, s: 1 } : null;
 }
