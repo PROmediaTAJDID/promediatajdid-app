@@ -14,7 +14,7 @@
   el.setAttribute('aria-hidden', 'true');
   document.body.prepend(el);
   let raf = 0, done = false;
-  const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', end); el.remove(); };
+  const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', end); el.remove(); dispatchEvent(new Event('pt-intro-end')); };
   const skip = () => { if (done || el.classList.contains('bye')) return; el.classList.add('bye'); setTimeout(end, 170); };
   el.addEventListener('pointerdown', skip);
   el.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
@@ -22,11 +22,12 @@
   document.addEventListener('visibilitychange', end);
 
   const load = (src) => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
+  const bitmap = (i) => (window.createImageBitmap ? createImageBitmap(i).catch(() => i) : i); // dinyahkod sekali sahaja
   // Internet lambat: jangan buat pengguna menunggu. Gambar terus dimuat turun untuk kali seterusnya.
   const wait = setTimeout(end, 900);
   // Mula selepas kod app selesai dimuatkan, supaya animasi tidak tersekat di permulaan.
   const ready = new Promise((r) => document.addEventListener('DOMContentLoaded', () => setTimeout(r, 0), { once: true }));
-  Promise.all([load('icons/intro.webp'), load('icons/intro-logo.webp'), ready]).then(([sheet, logo]) => { clearTimeout(wait); if (!done) play(sheet, logo); }).catch(end);
+  Promise.all([load('icons/intro.webp').then(bitmap), load('icons/intro-logo.webp'), ready]).then(([sheet, logo]) => { clearTimeout(wait); if (!done) play(sheet, logo); }).catch(end);
 
   function play(sheet, logo) {
     try { localStorage.setItem('pt.intro', JSON.stringify(today)); } catch { /* mod peribadi */ }
@@ -38,8 +39,9 @@
     const clip = $('.in-clip'), cv = $('canvas'), box = $('.in-box'), ga = $('.in-a'), gb = $('.in-b'), line = $('.in-line'), lg = $('.in-logo');
     lg.append(logo);
 
-    const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
-    const s = Math.min(W / 360, H / 700, 1.5), cy0 = H / 2;
+    const W = innerWidth, H = innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(1.5e6 / (W * H)))); // tablet: hadkan piksel supaya lancar
+    const s = Math.min(W / 360, H / (W > H ? 520 : 700), 1.6), cy0 = H / 2;
     const k = Math.max(s, W / 1080, H / 1130); // dinding sentiasa menutup skrin
     cv.width = W * dpr; cv.height = H * dpr;
     const g = cv.getContext('2d', { alpha: false });
@@ -56,7 +58,7 @@
         if (!/\d/.test(c)) { d.textContent = c; node.append(d); continue; }
         const v = +c + 10 * (1 + Math.min(2, Math.floor(j / 3)));
         d.className = 'in-c';
-        d.innerHTML = `<b>0</b><span>${Array.from({ length: v + 2 }, (_, i) => `<b>${i % 10}</b>`).join('')}</span>`;
+        d.innerHTML = `<b>0</b><span>${Array.from({ length: v + 1 }, (_, i) => `<b>${i % 10}</b>`).join('')}</span>`;
         node.append(d); out.push({ w: d.lastChild, v, j: j++, n });
       }
       node.style.fontSize = Math.min(node.parentNode === ga ? 50 : 53, 510 / str.length) + 'px';
@@ -124,6 +126,8 @@
       raf = requestAnimationFrame(tick);
     };
     window.ptIntroFrame = force ? (x) => { cancelAnimationFrame(raf); frame(x); } : undefined;
-    raf = requestAnimationFrame(tick);
+    // Panaskan dahulu (gambar dihantar ke GPU, lapisan dibina) sebelum jam animasi bermula.
+    frame(1); frame(0);
+    raf = requestAnimationFrame(() => { raf = requestAnimationFrame(tick); });
   }
 })();

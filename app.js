@@ -1356,7 +1356,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=78' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=79' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1692,6 +1692,8 @@
   }
 
   // ---------- mula ----------
+  // Kerja berat & dialog menunggu intro (intro.js) selesai supaya animasi lancar.
+  const afterIntro = (f) => (document.getElementById('intro') ? window.addEventListener('pt-intro-end', f, { once: true }) : f());
   load().then(() => {
     S.liveChecking = true; render(); checkLive(); // status live dari pelayan dahulu, baru tahu ada live atau tidak
     checkNew(); scheduleSolat(); stateSet('prefs', prefs());
@@ -1699,12 +1701,14 @@
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
     idle(() => {
       loadViews().then(() => { if (S.views && document.activeElement?.type !== 'search' && !player) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
-      loadPenuh().catch(() => {}); loadKlip().catch(() => {}); loadLive().catch(() => {});
     });
+    afterIntro(() => idle(() => {
+      loadPenuh().catch(() => {}); loadKlip().catch(() => {}); loadLive().catch(() => {});
+    }));
   });
   // App ditutup semasa halaman zon masih terbuka: beritahu app Android sekarang.
   if (NJS && store.get('zonPend', 0)) { store.set('zonPend', 0); window.PTSync(); }
-  setTimeout(askFirstOpen, 1500);
+  setTimeout(() => afterIntro(askFirstOpen), 1500);
   setInterval(checkLive, 2 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkLive(); scheduleSolat(); } });
   setInterval(async () => {
