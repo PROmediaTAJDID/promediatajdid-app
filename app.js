@@ -103,6 +103,8 @@
   }
 
   // ---------- data ----------
+  // Tarik ke bawah untuk muat semula: ?segar=1 menyuruh sw.js menunggu data terbaru, bukan terus guna simpanan telefon.
+  const dataUrl = (f, fresh) => `data/${f}.json${fresh ? '?segar=1' : ''}`;
   async function load() {
     try {
       const res = await fetch('data/videos.json', { cache: 'no-cache' });
@@ -252,14 +254,16 @@
   }
   const MIN_FULL = 600; // saat
   const KEEP_SHORT = /nama-nama allah yang indah/i; // siri kuliah pendek yang tetap dikira kuliah penuh
-  async function loadPenuh() {
-    if (S.penuh) return S.penuh;
+  async function loadPenuh(fresh) {
+    if (S.penuh && !fresh) return S.penuh;
     let extra = [];
     // semua.json = tab Videos channel (semua video biasa); penuh.json = video dalam playlist
     const [a, b] = await Promise.all([
-      fetch('data/semua.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch('data/penuh.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      fetch(dataUrl('semua', fresh), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(dataUrl('penuh', fresh), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     ]);
+    if (fresh && S.penuh && (!a || !b)) return S.penuh; // gagal: kekalkan senarai sedia ada
+    S.liveArc = [];
     extra = [...(a?.videos || []), ...(b || [])];
     const map = new Map();
     // Siaran live (sedang/akan datang/rakaman live) ada dalam tab Live, jadi tidak dimasukkan di sini.
@@ -331,9 +335,9 @@
   }
 
   // ---------- Playlist ----------
-  async function loadPlaylists() {
-    if (S.pls) return S.pls;
-    const r = await fetch('data/playlists.json', { cache: 'no-cache' });
+  async function loadPlaylists(fresh) {
+    if (S.pls && !fresh) return S.pls;
+    const r = await fetch(dataUrl('playlists', fresh), { cache: 'no-cache' });
     if (!r.ok) throw new Error(r.status);
     S.pls = (await r.json()).playlists || [];
     return S.pls;
@@ -471,10 +475,11 @@
   const matchQ = (v, q) => !q || `${v.title} ${v.speaker || ''} ${v.series || ''}`.toLowerCase().includes(q);
 
   // Semua klip channel short: RSS (tarikh tepat, paling baru) + data/klip.json (semua video & Shorts channel).
-  async function loadKlip() {
-    if (S.klip) return S.klip;
+  async function loadKlip(fresh) {
+    if (S.klip && !fresh) return S.klip;
     let extra = [];
-    try { const r = await fetch('data/klip.json', { cache: 'no-cache' }); if (r.ok) extra = (await r.json()).klip || []; } catch { /* guna RSS sahaja */ }
+    try { const r = await fetch(dataUrl('klip', fresh), { cache: 'no-cache' }); if (r.ok) extra = (await r.json()).klip || []; } catch { /* guna RSS sahaja */ }
+    if (fresh && S.klip && !extra.length) return S.klip;
     const byId = new Map(extra.map((x) => [x.id, x]));
     const list = [];
     const seen = new Set();
@@ -507,8 +512,8 @@
     for (const p of w.posts || []) if (!have.has(p.id)) out.push(p);
     return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   }
-  async function loadPosts() {
-    if (S.posts) return S.posts;
+  async function loadPosts(fresh) {
+    if (S.posts && !fresh) return S.posts;
     const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
     const [r, w] = await Promise.all([
       fetch('data/posts.json', { cache: 'no-cache' }),
@@ -581,9 +586,9 @@
   const spDur = (s) => { const m = Math.max(1, Math.round(s / 60)); return (m < 60 ? `${m} min` : `${Math.floor(m / 60)}j${m % 60 ? ` ${m % 60}m` : ''}`).replace(/ /g, '\u00a0'); };
   const spMeta = (e) => [e.sec ? spDur(e.sec) : '', e.at ? rel(e.at) : ''].filter(Boolean).join(' · ');
   const spCover = (e) => `<span class="sp-cover">${e.img ? `<img src="${esc(e.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
-  async function loadSpotify() {
-    if (S.spotify) return S.spotify;
-    const r = await fetch('data/spotify.json', { cache: 'no-cache' });
+  async function loadSpotify(fresh) {
+    if (S.spotify && !fresh) return S.spotify;
+    const r = await fetch(dataUrl('spotify', fresh), { cache: 'no-cache' });
     if (!r.ok) throw new Error(r.status);
     S.spotify = await r.json();
     return S.spotify;
@@ -610,9 +615,9 @@
     ['salman', 'Ustaz Salman Ali', /salman ali/i], ['forum', 'Forum', /forum/i], ['basit', "Dato' Dr Abdul Basit", /abdul basit/i], ['zakir', 'Dr Zakir Naik', /zakir naik/i]
   ];
   const spText = (e) => `${e.speaker} ${e.title}`;
-  async function loadSpAll() {
-    if (S.spAll) return S.spAll;
-    const r = await fetch('data/spotify-semua.json', { cache: 'no-cache' });
+  async function loadSpAll(fresh) {
+    if (S.spAll && !fresh) return S.spAll;
+    const r = await fetch(dataUrl('spotify-semua', fresh), { cache: 'no-cache' });
     if (!r.ok) throw new Error(r.status);
     S.spAll = await r.json();
     return S.spAll;
@@ -831,10 +836,11 @@
   }
 
   // Semua rakaman live channel utama: RSS (terkini) + data/live.json (tab Live YouTube, semua siaran).
-  async function loadLive() {
-    if (S.liveAll) return S.liveAll;
+  async function loadLive(fresh) {
+    if (S.liveAll && !fresh) return S.liveAll;
     let extra = [];
-    try { const r = await fetch('data/live.json', { cache: 'no-cache' }); if (r.ok) extra = (await r.json()).live || []; } catch { /* guna RSS sahaja */ }
+    try { const r = await fetch(dataUrl('live', fresh), { cache: 'no-cache' }); if (r.ok) extra = (await r.json()).live || []; } catch { /* guna RSS sahaja */ }
+    if (fresh && S.liveAll && !extra.length) return S.liveAll;
     const seen = new Set();
     const list = [];
     for (const v of S.videos) if (v.live === 'recorded' && !seen.has(v.id)) { seen.add(v.id); list.push(v); }
@@ -1356,7 +1362,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=81' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=82' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1690,6 +1696,94 @@
     const on = liveNow().length > 0 && current() !== 'live';
     pill.hidden = !on;
   }
+
+  // ---------- tarik ke bawah untuk muat semula (seperti Facebook & YouTube) ----------
+  // Hanya halaman senarai: halaman tonton, tetapan, donate, zikir & kiblat tiada data untuk dimuat semula.
+  const PTR_LISTS = {
+    utama: [loadPosts, loadSpotify], penuh: [loadPenuh], klip: [loadKlip], live: [loadLive],
+    playlist: [loadPlaylists], spotify: [loadSpAll], post: [loadPosts]
+  };
+  const PTR_FIRE = 64, PTR_MAX = 104; // jarak bulatan turun (px)
+  let ptr = null, ptrBusy = false, ptrArmed = false;
+  const ptrEl = Object.assign(document.createElement('div'), { id: 'ptr', hidden: true });
+  ptrEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" pathLength="100"/></svg>';
+  ptrEl.setAttribute('role', 'status');
+  document.body.append(ptrEl);
+  function ptrPos(d, ease) {
+    ptrEl.style.transition = ease ? '' : 'none';
+    ptrEl.style.setProperty('--d', d.toFixed(1) + 'px');
+    ptrEl.style.setProperty('--p', Math.min(1, d / PTR_FIRE).toFixed(3));
+  }
+  function ptrHide() {
+    ptrPos(0, true);
+    setTimeout(() => { if (!ptr && !ptrBusy) { ptrEl.hidden = true; ptrEl.classList.remove('spin', 'ready'); ptrEl.removeAttribute('aria-label'); } }, 260);
+  }
+  async function ptrRefresh() {
+    const r = current(), t0 = Date.now(), offline = navigator.onLine === false;
+    ptrBusy = true;
+    ptrEl.classList.add('spin'); ptrEl.setAttribute('aria-label', I18N.t('Memuat semula'));
+    ptrPos(PTR_FIRE, true);
+    if (!offline) {
+      const job = (async () => {
+        await load();
+        await checkLive(); // status live, video & jadual terbaru dari pelayan
+        await Promise.allSettled((PTR_LISTS[r] || []).map((f) => f(true)));
+        if (r === 'playlist') S.pl.clear();
+      })().catch(() => {});
+      await Promise.race([job, new Promise((ok) => setTimeout(ok, 12e3))]);
+    }
+    await new Promise((ok) => setTimeout(ok, Math.max(0, 700 - (Date.now() - t0)))); // elak kelipan
+    ptrBusy = false;
+    // Jangan ganggu: halaman sudah bertukar, sedang menaip, atau siaran live sedang dimainkan.
+    if (current() === r && document.activeElement?.type !== 'search') {
+      if (r === 'live' && player) { refreshLiveList(); liveSearch(); }
+      else { const y = window.scrollY; render(); window.scrollTo(0, y); }
+    }
+    ptrHide();
+    if (offline) {
+      const n = Object.assign(document.createElement('div'), { className: 'ptr-msg', textContent: I18N.t('Tiada sambungan internet') });
+      n.setAttribute('role', 'status');
+      document.body.append(n); setTimeout(() => n.remove(), 2600);
+    }
+  }
+  function ptrMove(e) {
+    if (!ptr) return;
+    const t = e.touches[0], dx = t.clientX - ptr.x, dy = t.clientY - ptr.y;
+    if (!ptr.on) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (e.touches.length !== 1 || dy < Math.abs(dx) * 1.3 || window.scrollY > 0) { ptr = null; return; } // leret sisi atau tatal biasa
+      ptr.on = true; ptr.y = t.clientY; swipe = null;
+      ptrEl.style.top = Math.round(document.querySelector('.top').getBoundingClientRect().bottom) + 'px';
+      ptrEl.hidden = false;
+    }
+    if (e.cancelable) e.preventDefault();
+    ptr.d = PTR_MAX * (1 - Math.exp(-Math.max(0, t.clientY - ptr.y) / 130)); // makin ditarik makin berat
+    ptrEl.classList.toggle('ready', ptr.d >= PTR_FIRE);
+    ptrPos(ptr.d, false);
+  }
+  function ptrEnd(e) {
+    const p = ptr; ptr = null;
+    if (!p?.on) return;
+    if (e.type === 'touchend' && p.d >= PTR_FIRE) ptrRefresh(); else ptrHide();
+  }
+  document.addEventListener('touchstart', (e) => {
+    if (ptr?.on) { ptr = null; ptrHide(); return; } // jari kedua: batalkan
+    ptr = null;
+    if (ptrBusy || e.touches.length !== 1 || window.scrollY > 0 || !S.data || !PTR_LISTS[current()]) return;
+    if (!e.target.closest?.('#view, .top') || e.target.closest('input, textarea, select, iframe')) return;
+    ptr = { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0, on: false };
+  }, { passive: true });
+  // Pendengar "touchmove" yang boleh menahan tatal hanya dipasang di puncak halaman, supaya tatal biasa kekal lancar.
+  function ptrArm() {
+    const on = window.scrollY <= 0;
+    if (on === ptrArmed) return;
+    ptrArmed = on;
+    if (on) document.addEventListener('touchmove', ptrMove, { passive: false }); else if (!ptr?.on) document.removeEventListener('touchmove', ptrMove); else ptrArmed = true;
+  }
+  window.addEventListener('scroll', ptrArm, { passive: true });
+  ptrArm();
+  document.addEventListener('touchend', ptrEnd, { passive: true });
+  document.addEventListener('touchcancel', ptrEnd, { passive: true });
 
   // ---------- mula ----------
   // Kerja berat & dialog menunggu intro (intro.js) selesai supaya animasi lancar.

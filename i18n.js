@@ -9,6 +9,7 @@ window.I18N = (() => {
 
   // Padanan tepat (seluruh teks / atribut)
   const D = {
+    'Memuat semula': 'Refreshing', 'Tiada sambungan internet': 'No internet connection',
     'Utama': 'Home', 'Penuh': 'Full', 'Klip': 'Clips', 'Tetapan': 'Settings',
     'Kuliah Penuh': 'Full Lectures', 'Media': 'Media', 'Post': 'Posts', 'Post terkini': 'Latest posts', 'Undian': 'Poll', 'Cari dalam post': 'Search posts', 'Notifikasi di iPhone': 'Notifications on iPhone', 'Tekan butang Kongsi': 'Tap the Share button', 'di bawah skrin Safari.': 'at the bottom of the Safari screen.', 'Pilih': 'Choose', 'Tambah ke Skrin Utama': 'Add to Home Screen', ', kemudian tekan': ', then tap', 'Tambah': 'Add', 'Buka app dari ikon PROmediaTAJDID di Skrin Utama, kemudian hidupkan notifikasi di sini.': 'Open the app from the PROmediaTAJDID icon on your Home Screen, then turn on notifications here.', 'Cari post': 'Search posts', 'Tiada post sepadan.': 'No matching posts.', 'Baca lagi': 'Read more', 'Buka di YouTube': 'Open on YouTube', 'Tonton video': 'Watch video', 'Memuatkan post…': 'Loading posts…', 'Belum ada post.': 'No posts yet.', 'Post tidak dapat dimuatkan. Semak sambungan internet.': 'Posts could not be loaded. Check your internet connection.', 'Semua Kuliah': 'All Lectures', 'Klip Pendek': 'Short Clips',
     'Kuliah terbaru': 'Latest lectures', 'Lihat semua': 'See all', 'Sambung tonton': 'Continue watching',

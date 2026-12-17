@@ -1,7 +1,7 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
 // Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
-const CACHE = 'pt-shell-v80';
+const CACHE = 'pt-shell-v81';
 const DATA = 'pt-data-v1';
 const SHELL = ['./', './index.html', './styles.css', './intro.js', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr-duitnow.png'];
 // Senarai besar & ikon: terus guna simpanan dalam telefon, kemas kini di latar belakang hanya jika isinya berubah.
@@ -60,6 +60,23 @@ self.addEventListener('fetch', (e) => {
   if (BIG.test(url.pathname)) {
     // stale-while-revalidate
     const name = /\/data\/|\/icons\/intro/.test(url.pathname) ? DATA : CACHE; // gambar intro kekal walaupun versi app bertukar
+    // Pengguna menarik skrin untuk muat semula: tunggu data baru (maks 8 saat); senarai yang tidak berubah tidak dimuat turun semula.
+    if (url.searchParams.has('segar')) {
+      const job = caches.open(name).then((c) => c.match(keyOf(e.request))).then(async (hit) => {
+        if (!hit) return fromNet(e.request, name);
+        const upd = same(e.request, hit.clone()).then(async (ok) => {
+          if (ok) return null;
+          const res = await fetch(e.request);
+          if (!res.ok) return null;
+          await (await caches.open(name)).put(keyOf(e.request), res.clone());
+          return res;
+        }).catch(() => null);
+        e.waitUntil(upd);
+        return (await Promise.race([upd, timeout(8000).catch(() => null)])) || hit;
+      });
+      e.respondWith(job);
+      return;
+    }
     e.respondWith(caches.open(name).then((c) => c.match(keyOf(e.request))).then((hit) => {
       if (!hit) return fromNet(e.request, name);
       const copy = hit.clone();
