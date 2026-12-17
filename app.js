@@ -89,9 +89,13 @@
     if (v.live !== 'upcoming' && v.id !== S.liveId) bits.push(viewsTxt(v.id));
     return bits.filter(Boolean).join(' · ');
   }
-  async function loadViews() {
-    if (S.views) return S.views;
-    try { const r = await fetch('data/views.json', { cache: 'no-cache' }); if (r.ok) S.views = (await r.json()).v || {}; } catch { /* tanpa tontonan */ }
+  // Sentiasa minta salinan terkini (?segar): service worker hanya muat turun jika isi di pelayan berubah.
+  // Dulu salinan lama dalam telefon dipakai sepanjang app terbuka, jadi klip baru lama tiada tontonan.
+  let viewsAt = 0;
+  async function loadViews(fresh) {
+    if (S.views && !fresh) return S.views;
+    viewsAt = Date.now();
+    try { const r = await fetch(`data/views.json?segar=1`, { cache: 'no-cache' }); if (r.ok) S.views = (await r.json()).v || {}; } catch { /* tanpa tontonan */ }
     return S.views;
   }
   function badge(v) {
@@ -1362,7 +1366,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=82' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=83' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1727,7 +1731,7 @@
       const job = (async () => {
         await load();
         await checkLive(); // status live, video & jadual terbaru dari pelayan
-        await Promise.allSettled((PTR_LISTS[r] || []).map((f) => f(true)));
+        await Promise.allSettled([...(PTR_LISTS[r] || []), loadViews].map((f) => f(true)));
         if (r === 'playlist') S.pl.clear();
       })().catch(() => {});
       await Promise.race([job, new Promise((ok) => setTimeout(ok, 12e3))]);
@@ -1785,6 +1789,8 @@
   document.addEventListener('touchend', ptrEnd, { passive: true });
   document.addEventListener('touchcancel', ptrEnd, { passive: true });
 
+  function viewsRender() { if (S.views && document.activeElement?.type !== 'search' && !player) { const y = window.scrollY; render(); window.scrollTo(0, y); } }
+
   // ---------- mula ----------
   // Kerja berat & dialog menunggu intro (intro.js) selesai supaya animasi lancar.
   const afterIntro = (f) => (document.getElementById('intro') ? window.addEventListener('pt-intro-end', f, { once: true }) : f());
@@ -1794,7 +1800,7 @@
     // Muat awal senarai besar di latar belakang supaya tab Penuh/Klip/Live terus terbuka.
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
     idle(() => {
-      loadViews().then(() => { if (S.views && document.activeElement?.type !== 'search' && !player) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
+      loadViews().then(viewsRender);
     });
     let heavy = false; // sekali sahaja: semasa intro menunggu sentuhan, atau selepas ia selesai
     const lists = () => { if (heavy) return; heavy = true; idle(() => {
@@ -1807,7 +1813,11 @@
   if (NJS && store.get('zonPend', 0)) { store.set('zonPend', 0); window.PTSync(); }
   setTimeout(() => afterIntro(askFirstOpen), 1500);
   setInterval(checkLive, 2 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkLive(); scheduleSolat(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    checkLive(); scheduleSolat();
+    if (viewsAt && Date.now() - viewsAt > 30 * 60e3) loadViews(true).then(viewsRender); // app dibiarkan terbuka lama
+  });
   setInterval(async () => {
     if (document.hidden) return;
     await load();

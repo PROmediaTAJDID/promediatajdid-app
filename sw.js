@@ -1,13 +1,15 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
 // Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
-const CACHE = 'pt-shell-v81';
+const CACHE = 'pt-shell-v82';
 const DATA = 'pt-data-v1';
 const SHELL = ['./', './index.html', './styles.css', './intro.js', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr-duitnow.png'];
 // Senarai besar & ikon: terus guna simpanan dalam telefon, kemas kini di latar belakang hanya jika isinya berubah.
 const BIG = /\/data\/(semua|klip|live|penuh|views|playlists|posts|spotify|spotify-semua)\.json$|\/data\/playlist\/|\/icons\/[^/]+\.(png|webp)$/;
-// Kerap berubah tetapi tidak mendesak (post & video terkini datang dari Worker): paling kerap 6 jam sekali.
-const SLOW = /\/data\/(views|posts)\.json$/;
+// Kerap berubah tetapi tidak mendesak (post terkini datang dari Worker): paling kerap 6 jam sekali.
+// views.json tiada di sini: pelayan sendiri hanya mengemas kininya ~6 jam sekali, dan cap jari ver.json sudah
+// menghalang muat turun semula. Dulu jeda 6 jam di sini + di pelayan menyebabkan tontonan klip baru lewat 12-18 jam.
+const SLOW = /\/data\/posts\.json$/;
 const GAP = 6 * 3600e3;
 
 self.addEventListener('install', (e) => {
@@ -29,19 +31,20 @@ function fromNet(req, cacheName) {
 // data/ver.json: cap jari isi setiap fail (scripts/cap-versi.mjs). GitHub Pages menukar ETag semua fail pada setiap
 // terbitan, jadi tanpa semakan ini telefon memuat turun semula senarai yang tidak berubah.
 let verP = null, verAt = 0;
-function ver() {
-  if (!verP || Date.now() - verAt > 60e3) {
+// segar (pengguna tarik skrin): baca semula ver.json walaupun baru dibaca, kecuali dalam 3 saat (satu tarikan = beberapa fail).
+function ver(segar) {
+  if (!verP || Date.now() - verAt > (segar ? 3e3 : 60e3)) {
     verAt = Date.now();
     verP = fetch(new URL('./data/ver.json', self.registration.scope).href, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   }
   return verP;
 }
-async function same(req, hit) {
+async function same(req, hit, segar) {
   try {
     const path = new URL(req.url).pathname;
     const age = Date.now() - Date.parse(hit.headers.get('date'));
     if (SLOW.test(path) && age >= 0 && age < GAP) return true;
-    const want = (await ver())?.f?.[path.slice(new URL(self.registration.scope).pathname.length)];
+    const want = (await ver(segar))?.f?.[path.slice(new URL(self.registration.scope).pathname.length)];
     if (!want) return false;
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await hit.arrayBuffer()));
     return [...h.slice(0, 6)].map((x) => x.toString(16).padStart(2, '0')).join('') === want;
@@ -64,7 +67,7 @@ self.addEventListener('fetch', (e) => {
     if (url.searchParams.has('segar')) {
       const job = caches.open(name).then((c) => c.match(keyOf(e.request))).then(async (hit) => {
         if (!hit) return fromNet(e.request, name);
-        const upd = same(e.request, hit.clone()).then(async (ok) => {
+        const upd = same(e.request, hit.clone(), true).then(async (ok) => {
           if (ok) return null;
           const res = await fetch(e.request);
           if (!res.ok) return null;
