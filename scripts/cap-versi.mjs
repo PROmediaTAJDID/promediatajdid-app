@@ -13,5 +13,6 @@ const add = (dir, ext) => {
 add('data', '.json');
 // data/playlist/*.json tidak dimasukkan: setiap satu kecil (~2 KB), senarai cap jarinya lebih besar daripada penjimatan.
 add('icons', '.png');
+add('icons', '.webp');
 writeFileSync('data/ver.json', JSON.stringify({ f }));
 console.log(`Cap versi: ${Object.keys(f).length} fail`);

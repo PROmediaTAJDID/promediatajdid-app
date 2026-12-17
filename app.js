@@ -60,7 +60,9 @@
   const fmtDateY = (ymd) => new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(ymd + 'T00:00:00Z'));
   const fmtDay = (iso) => new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(iso));
   const fmtTime = (iso) => new Intl.DateTimeFormat(LOC, { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
-  const todayMY = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+  // Disimpan seminit: dipanggil untuk setiap tajuk (~20,000), dan Intl.DateTimeFormat baru setiap kali membekukan app 0.4–2 saat.
+  let tmAt = 0, tmV = '';
+  const todayMY = () => { const n = Math.floor(Date.now() / 60e3); if (n !== tmAt) { tmAt = n; tmV = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date()); } return tmV; };
 
   // Video 4K: penanda "(4K)" dalam tajuk asal YouTube. Penanda dibuang dari tajuk yang dipaparkan, diganti label 4K.
   const FOURK = /(^|[\s(\[|])4k(?=$|[\s)\]|])/i;
@@ -110,6 +112,8 @@
       if (!S.data) { view.innerHTML = '<p class="empty">Tidak dapat memuatkan senarai kuliah. Semak sambungan internet dan cuba lagi.</p>'; }
       return;
     }
+    const ch = S.data.channels || [], sum = (k) => (ch.length && ch.every((c) => c[k]) ? ch.reduce((n, c) => n + c[k], 0) : 0);
+    if (sum('count') && sum('views')) store.set('totals', { videos: sum('count'), views: sum('views') }); // untuk intro.js
     S.videos = (S.data.videos || []).filter((v) => v && v.id);
     S.byId = new Map(S.videos.map((v) => [v.id, v]));
     mergeServerVideos();
@@ -1352,7 +1356,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=77' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=78' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }

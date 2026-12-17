@@ -192,11 +192,11 @@ async function enrich(videos) {
   }
 }
 
-// Jumlah tontonan seluruh channel (angka sama seperti di halaman channel YouTube). 1 unit kuota untuk semua channel.
+// Jumlah tontonan & video seluruh channel (angka sama seperti di halaman channel YouTube). 1 unit kuota untuk semua channel.
 async function channelViews() {
   try {
     const j = await getJson(`https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${CONFIG.channels.map((c) => c.id).join(',')}&key=${API_KEY}`);
-    return new Map((j.items || []).map((it) => [it.id, Number(it.statistics?.viewCount) || 0]));
+    return new Map((j.items || []).map((it) => [it.id, { views: Number(it.statistics?.viewCount) || undefined, count: Number(it.statistics?.videoCount) || undefined }]));
   } catch (err) { console.error(`Gagal baca jumlah tontonan: ${err.message}`); return new Map(); }
 }
 
@@ -315,11 +315,11 @@ async function main() {
   videos = videos.slice(0, MAX_KEEP);
 
   const totals = API_KEY && !process.env.FEED_DIR ? await channelViews() : new Map();
-  const views = (id) => totals.get(id) || (old.channels || []).find((c) => c.id === id)?.views; // gagal: kekal angka lama
+  const stat = (id, k) => totals.get(id)?.[k] || (old.channels || []).find((c) => c.id === id)?.[k]; // gagal: kekal angka lama
   const out = {
     updated: new Date().toISOString(),
     apiStatus: API_KEY ? 'api' : 'rss',
-    channels: CONFIG.channels.map(({ key, id, name, handle }) => ({ key, id, name, handle, views: views(id) })),
+    channels: CONFIG.channels.map(({ key, id, name, handle }) => ({ key, id, name, handle, views: stat(id, 'views'), count: stat(id, 'count') })),
     videos
   };
   await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });

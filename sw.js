@@ -1,11 +1,11 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
 // Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
-const CACHE = 'pt-shell-v76';
+const CACHE = 'pt-shell-v77';
 const DATA = 'pt-data-v1';
-const SHELL = ['./', './index.html', './styles.css', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr-duitnow.png'];
+const SHELL = ['./', './index.html', './styles.css', './intro.js', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr-duitnow.png'];
 // Senarai besar & ikon: terus guna simpanan dalam telefon, kemas kini di latar belakang hanya jika isinya berubah.
-const BIG = /\/data\/(semua|klip|live|penuh|views|playlists|posts|spotify|spotify-semua)\.json$|\/data\/playlist\/|\/icons\/[^/]+\.png$/;
+const BIG = /\/data\/(semua|klip|live|penuh|views|playlists|posts|spotify|spotify-semua)\.json$|\/data\/playlist\/|\/icons\/[^/]+\.(png|webp)$/;
 // Kerap berubah tetapi tidak mendesak (post & video terkini datang dari Worker): paling kerap 6 jam sekali.
 const SLOW = /\/data\/(views|posts)\.json$/;
 const GAP = 6 * 3600e3;
@@ -59,7 +59,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // YouTube & gambar terus ke internet
   if (BIG.test(url.pathname)) {
     // stale-while-revalidate
-    const name = url.pathname.includes('/data/') ? DATA : CACHE;
+    const name = /\/data\/|\/icons\/intro/.test(url.pathname) ? DATA : CACHE; // gambar intro kekal walaupun versi app bertukar
     e.respondWith(caches.open(name).then((c) => c.match(keyOf(e.request))).then((hit) => {
       if (!hit) return fromNet(e.request, name);
       const copy = hit.clone();
