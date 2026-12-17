@@ -79,6 +79,10 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Cap versi data (supaya telefon muat turun yang berubah sahaja)
+        if: steps.commit.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: node scripts/cap-versi.mjs
+
       - uses: actions/configure-pages@v5
         if: steps.commit.outputs.changed == 'true' || github.event_name != 'schedule'
 

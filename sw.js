@@ -1,11 +1,14 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
 // Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
-const CACHE = 'pt-shell-v74';
+const CACHE = 'pt-shell-v75';
 const DATA = 'pt-data-v1';
 const SHELL = ['./', './index.html', './styles.css', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr-duitnow.png'];
-// Senarai besar: terus guna simpanan dalam telefon, kemas kini di latar belakang.
-const BIG = /\/data\/(semua|klip|live|penuh|views|playlists|posts|spotify|spotify-semua)\.json$|\/data\/playlist\//;
+// Senarai besar & ikon: terus guna simpanan dalam telefon, kemas kini di latar belakang hanya jika isinya berubah.
+const BIG = /\/data\/(semua|klip|live|penuh|views|playlists|posts|spotify|spotify-semua)\.json$|\/data\/playlist\/|\/icons\/[^/]+\.png$/;
+// Kerap berubah tetapi tidak mendesak (post & video terkini datang dari Worker): paling kerap 6 jam sekali.
+const SLOW = /\/data\/(views|posts)\.json$/;
+const GAP = 6 * 3600e3;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -23,6 +26,32 @@ function fromNet(req, cacheName) {
     return res;
   });
 }
+// data/ver.json: cap jari isi setiap fail (scripts/cap-versi.mjs). GitHub Pages menukar ETag semua fail pada setiap
+// terbitan, jadi tanpa semakan ini telefon memuat turun semula senarai yang tidak berubah.
+let verP = null, verAt = 0;
+function ver() {
+  if (!verP || Date.now() - verAt > 60e3) {
+    verAt = Date.now();
+    verP = fetch(new URL('./data/ver.json', self.registration.scope).href, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  }
+  return verP;
+}
+async function same(req, hit) {
+  try {
+    const path = new URL(req.url).pathname;
+    const age = Date.now() - Date.parse(hit.headers.get('date'));
+    if (SLOW.test(path) && age >= 0 && age < GAP) return true;
+    const want = (await ver())?.f?.[path.slice(new URL(self.registration.scope).pathname.length)];
+    if (!want) return false;
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await hit.arrayBuffer()));
+    return [...h.slice(0, 6)].map((x) => x.toString(16).padStart(2, '0')).join('') === want;
+  } catch { return false; } // ragu-ragu: muat turun seperti biasa
+}
+// Muat turun di latar belakang: tunggu sehingga siap disimpan, supaya tidak perlu diulang.
+async function refresh(req, cacheName) {
+  const res = await fetch(req);
+  if (res.ok) await (await caches.open(cacheName)).put(keyOf(req), res);
+}
 const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms));
 
 self.addEventListener('fetch', (e) => {
@@ -30,10 +59,12 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // YouTube & gambar terus ke internet
   if (BIG.test(url.pathname)) {
     // stale-while-revalidate
-    e.respondWith(caches.open(DATA).then((c) => c.match(keyOf(e.request))).then((hit) => {
-      const net = fromNet(e.request, DATA).catch(() => hit);
-      if (hit) { e.waitUntil(net); return hit; }
-      return net;
+    const name = url.pathname.includes('/data/') ? DATA : CACHE;
+    e.respondWith(caches.open(name).then((c) => c.match(keyOf(e.request))).then((hit) => {
+      if (!hit) return fromNet(e.request, name);
+      const copy = hit.clone();
+      e.waitUntil(same(e.request, copy).then((ok) => (ok ? null : refresh(e.request, name))).catch(() => {}));
+      return hit;
     }));
     return;
   }
