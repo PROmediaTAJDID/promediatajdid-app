@@ -73,6 +73,8 @@
     const f = (x, u) => (x < 10 ? x.toFixed(1).replace(/\.0$/, '') : Math.round(x)) + u;
     return n < 1000 ? String(n) : n < 1e6 ? f(n / 1e3, 'K') : n < 1e9 ? f(n / 1e6, 'M') : f(n / 1e9, 'B');
   }
+  // Jumlah tontonan seluruh channel di sebelah bilangan video (hanya bila tiada carian/penapis)
+  const totalViews = (ch) => { const n = (S.data?.channels || []).find((c) => c.key === ch)?.views; return n ? ` · ${n.toLocaleString(LOC)} tontonan` : ''; };
   const viewsTxt = (id) => { const n = S.views?.[id]; return n != null ? `${fmtViews(n)} tontonan` : ''; };
   function meta(v) {
     const bits = [];
@@ -320,7 +322,7 @@
       (f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : v.speakerKey === f)));
     if (!vids.length) return `<p class="empty">${f === 'disimpan' ? 'Belum ada video disimpan. Tekan "Simpan" semasa menonton.' : 'Tiada kuliah sepadan.'}</p>`;
     const shown = vids.slice(0, S.lib.shown);
-    return `<p class="muted">${vids.length.toLocaleString(LOC)} kuliah</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
+    return `<p class="muted">${vids.length.toLocaleString(LOC)} kuliah${!q && f === 'semua' ? totalViews('full') : ''}</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
       (vids.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="lib-more">Tunjuk lagi (${(vids.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '');
   }
 
@@ -820,7 +822,7 @@
     const all = (S.klip || clips()).filter((v) => matchQ(v, q) && (f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : f === 'lain' ? !v.speakerKey : v.speakerKey === f)));
     if (!all.length) return `<p class="empty">${f === 'disimpan' && !q ? 'Belum ada klip disimpan. Tekan "Simpan" semasa menonton.' : q ? 'Tiada klip sepadan.' : 'Tiada klip.'}</p>`;
     const shown = all.slice(0, S.klipShown);
-    return `<p class="muted">${all.length.toLocaleString(LOC)} klip</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
+    return `<p class="muted">${all.length.toLocaleString(LOC)} klip${!q && f === 'semua' ? totalViews('short') : ''}</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
       (all.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="klip-more">Tunjuk lagi (${(all.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '');
   }
 
@@ -1350,7 +1352,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=76' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=77' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }

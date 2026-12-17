@@ -91,7 +91,7 @@ window.I18N = (() => {
     [/(\d+) minggu lalu/g, '$1 weeks ago'], [/(\d+) bulan lalu/g, '$1 months ago'], [/(\d+) tahun lalu/g, '$1 years ago'],
     [/\b1 (hour|day|week|month|year)s ago/g, '1 $1 ago'], [/akan datang/g, 'upcoming'], [/ tontonan/g, ' views'], [/ sedang menonton/g, ' watching'], [/^([\d,.]+) post$/, '$1 posts'], [/ · Undi di YouTube/g, ' · Vote on YouTube'],
     [/Sedang berlangsung/g, 'Live now'], [/✓ Ditonton/g, '✓ Watched'], [/Siri terkini:/g, 'Latest episode:'],
-    [/(\d+)\/(\d+) ditonton/g, '$1/$2 watched'], [/ kuliah\b/g, ' lectures'], [/ video · main berturut-turut/g, ' videos · plays in order'],
+    [/(\d+)\/(\d+) ditonton/g, '$1/$2 watched'], [/ kuliah\b/g, ' lectures'], [/ klip(?= · )/g, ' clips'], [/ video · main berturut-turut/g, ' videos · plays in order'],
     [/Senarai dikemas kini/g, 'List updated'], [/Tonton seterusnya/g, 'Watch next'], [/Tonton semula/g, 'Watch again'],
     [/\b(\d+)j(?=\s(\d+m\b|·)|$)/g, '$1h'], [/· Kuliah /g, '· Lecture '], [/(Subuh|Zohor|Asar|Maghrib|Isyak) esok/g, '$1 tomorrow'], [/Siri (\d+)/g, 'Episode $1']
   ];

@@ -192,6 +192,14 @@ async function enrich(videos) {
   }
 }
 
+// Jumlah tontonan seluruh channel (angka sama seperti di halaman channel YouTube). 1 unit kuota untuk semua channel.
+async function channelViews() {
+  try {
+    const j = await getJson(`https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${CONFIG.channels.map((c) => c.id).join(',')}&key=${API_KEY}`);
+    return new Map((j.items || []).map((it) => [it.id, Number(it.statistics?.viewCount) || 0]));
+  } catch (err) { console.error(`Gagal baca jumlah tontonan: ${err.message}`); return new Map(); }
+}
+
 async function checkEmbed(videos) {
   // Tanpa API: semak melalui oEmbed sama ada video boleh dimainkan dalam app (401 = embed ditutup).
   const todo = videos.filter((v) => typeof v.embed !== 'boolean').slice(0, 120);
@@ -306,10 +314,12 @@ async function main() {
   videos.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
   videos = videos.slice(0, MAX_KEEP);
 
+  const totals = API_KEY && !process.env.FEED_DIR ? await channelViews() : new Map();
+  const views = (id) => totals.get(id) || (old.channels || []).find((c) => c.id === id)?.views; // gagal: kekal angka lama
   const out = {
     updated: new Date().toISOString(),
     apiStatus: API_KEY ? 'api' : 'rss',
-    channels: CONFIG.channels.map(({ key, id, name, handle }) => ({ key, id, name, handle })),
+    channels: CONFIG.channels.map(({ key, id, name, handle }) => ({ key, id, name, handle, views: views(id) })),
     videos
   };
   await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
