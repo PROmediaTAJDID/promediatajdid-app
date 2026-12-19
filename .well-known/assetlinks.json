@@ -5,7 +5,10 @@
       "namespace": "android_app",
       "package_name": "tv.promediatajdid.app",
       "sha256_cert_fingerprints": [
-        "B6:A2:BC:6E:E7:AA:2D:BA:66:CA:98:86:7E:15:76:41:99:50:F4:2B:8E:C2:E7:88:08:6E:26:E5:FE:1E:2E:02"
+        "B6:A2:BC:6E:E7:AA:2D:BA:66:CA:98:86:7E:15:76:41:99:50:F4:2B:8E:C2:E7:88:08:6E:26:E5:FE:1E:2E:02",
+        "19:E6:AB:6C:62:32:EA:9E:0A:AB:94:45:57:51:BD:AA:83:81:E6:11:D2:2E:87:0C:6B:3B:16:EF:0F:91:59:07",
+        "16:92:FA:D4:5D:5B:27:C3:F1:0F:5B:62:32:87:10:90:73:F1:2F:EC:D8:6B:72:C1:02:77:1C:7D:DC:23:47:B5",
+        "1E:D2:30:3D:21:E2:21:79:50:F1:40:CD:83:3D:02:A2:68:00:E5:D4:33:88:FA:EF:00:27:02:A5:77:BD:A4:C7"
       ]
     }
   }
