@@ -152,7 +152,7 @@ window.Solat = (() => {
       <button type="button" class="btn" data-act="zon-gps">${pin}Guna lokasi saya</button>
       <section class="set-card"><label class="sw-row"><span><b>Kesan lokasi automatik</b><small>Zon dikemas kini sendiri setiap kali app dibuka</small></span>
         <input type="checkbox" role="switch" class="switch" id="zon-auto"${auto() ? ' checked' : ''}></label></section>
-      <p class="muted" id="zon-msg" role="status" style="margin:0"></p>
+      <p class="muted" id="zon-msg" role="status" style="margin:0">${loud ? FINDING : ''}</p>
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="zon-q" type="search" placeholder="Cari daerah atau negeri" autocomplete="off" aria-label="Cari zon"></label>
       <div id="zon-list"><p class="muted">Memuatkan senarai zon…</p></div>
@@ -183,32 +183,68 @@ window.Solat = (() => {
   // Pilih sendiri dari senarai: matikan auto supaya pilihan ini tidak ditukar semula.
   async function pick(code) {
     const z = await byCode(code);
-    if (z) { set('zonAuto', false); choose(z); }
+    if (z) { ask++; set('zonAuto', false); choose(z); }
   }
   const say = (t) => { const msg = document.getElementById('zon-msg'); if (msg) msg.textContent = t; };
+  const FINDING = 'Mencari lokasi. Ini boleh ambil beberapa minit. Anda boleh terus guna app.';
   // Lokasi semasa -> zon JAKIM. Gagal: ralat dengan mesej untuk pengguna (denied = kebenaran ditolak).
   const fail = (text, denied) => Object.assign(new Error(text), { denied: !!denied });
-  async function locate() {
+  // Android memberi lokasi baharu kepada app berkebenaran anggaran paling kerap 10 minit sekali: permintaan tidak ditolak,
+  // cuma lambat dijawab. Jadi tunggu di belakang tabir selagi app dibuka.
+  const WAIT = 10 * 60e3;
+  const DENIED = 'Akses lokasi tidak dibenarkan. Pilih zon dari senarai.';
+  // App Android 2.1.16+ (belum diterbitkan): lokasi terakhir yang telefon sudah simpan. Jawapan: { lat, lon, age (saat) } atau null.
+  let lastWait = [];
+  function onLoc(val) {
+    let p = null;
+    try { p = JSON.parse(val); } catch { /* none / denied */ }
+    const all = lastWait; lastWait = [];
+    for (const w of all) w(val === 'denied' ? 'denied' : p && isFinite(p.lat) && isFinite(p.lon) ? p : null);
+  }
+  const lastKnown = () => new Promise((res) => {
+    if (typeof window.PTNative?.lastLocation !== 'function') { res(null); return; }
+    lastWait.push(res);
+    if (lastWait.length === 1) window.PTNative.lastLocation();
+  });
+  const fresh = (timeout) => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(
+    (p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude }),
+    (e) => no(e.code === 1 ? fail(DENIED, true) : fail('Lokasi tidak dapat dikesan. Cuba lagi atau pilih zon dari senarai.')),
+    { timeout, maximumAge: 600000 }));
+  async function position() {
+    const last = await lastKnown();
+    if (last === 'denied') throw fail(DENIED, true);
+    if (last && last.age <= 30 * 60) return last;
     if (!navigator.geolocation) throw fail('Telefon ini tidak menyokong lokasi. Pilih zon dari senarai.', true);
-    const p = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, (e) => no(e.code === 1
-      ? fail('Akses lokasi tidak dibenarkan. Pilih zon dari senarai.', true)
-      : fail('Lokasi tidak dapat dikesan. Cuba lagi atau pilih zon dari senarai.')), { timeout: 15000, maximumAge: 600000 }));
+    // Lokasi simpanan agak lama: cuba dapatkan yang baharu sekejap, kemudian guna simpanan (paling lama 6 jam).
+    const ok = last && last.age <= 6 * 3600;
+    try { return await fresh(ok ? 15000 : WAIT); } catch (e) { if (ok && !e.denied) return last; throw e; }
+  }
+  async function locate() {
+    const p = await position();
     let z = null;
     try {
-      const r = await fetch(`${API}/zones/${p.coords.latitude.toFixed(4)}/${p.coords.longitude.toFixed(4)}`);
+      const r = await fetch(`${API}/zones/${p.lat.toFixed(4)}/${p.lon.toFixed(4)}`);
       if (r.ok) z = await byCode((await r.json()).zone);
     } catch { /* mesej di bawah */ }
     if (!z) throw fail('Lokasi di luar Malaysia atau tidak dapat disemak. Pilih zon dari senarai.');
     return z;
   }
+  let ask = 0; // permintaan lama terbatal jika pengguna pilih zon sendiri, tekan semula atau ubah togol
   async function gps() {
-    say('Mencari lokasi…');
-    try { choose(await locate()); } catch (e) { say(e.message); }
+    const id = ++ask;
+    say(FINDING);
+    try {
+      const z = await locate();
+      if (id !== ask) return;
+      if (document.getElementById('zon-msg')) choose(z);
+      else { use(z); fill(); } // sudah buka halaman lain: tukar zon tanpa pindah halaman
+    } catch (e) { if (id === ask) say(e.message); }
   }
   // Semakan auto: zon lama kekal jika lokasi gagal; kebenaran ditolak -> togol dimatikan.
-  let checking = null, checkedAt = 0;
+  let checking = null, checkedAt = 0, loud = false; // loud: pengguna menunggu jawapan di halaman zon
   function autoCheck(force) {
     if (!auto() || (!force && Date.now() - checkedAt < 5 * 60e3)) return Promise.resolve();
+    if (force) loud = true;
     return checking ||= locate().then((z) => {
       if (!auto()) return; // dimatikan atau zon dipilih sendiri semasa lokasi dicari
       checkedAt = Date.now();
@@ -218,18 +254,19 @@ window.Solat = (() => {
         const el = document.getElementById('zon-now');
         if (el) { el.innerHTML = nowHTML(z); zoneList(document.getElementById('zon-q')?.value || ''); }
       }
-      if (force) say('Zon sudah ikut lokasi semasa.');
+      if (loud) say('Zon sudah ikut lokasi semasa.');
     }).catch((e) => {
       if (!auto()) return;
       if (e.denied) { set('zonAuto', false); const c = document.getElementById('zon-auto'); if (c) c.checked = false; }
-      if (force || e.denied) say(e.message);
-    }).finally(() => { checking = null; });
+      if (loud || e.denied) say(e.message);
+    }).finally(() => { checking = null; loud = false; });
   }
   function setAuto(on) {
+    ask++;
     set('zonAuto', on);
-    say(on ? 'Mencari lokasi…' : '');
-    if (on) autoCheck(true);
+    say(on ? FINDING : '');
+    if (on) autoCheck(true); else loud = false;
   }
 
-  return { shell, fill, zonePage, zoneList, pick, gps, setAuto, autoCheck, days, nextPrayer, hm, zone };
+  return { shell, fill, zonePage, zoneList, pick, gps, setAuto, autoCheck, onLoc, days, nextPrayer, hm, zone };
 })();

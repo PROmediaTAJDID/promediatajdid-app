@@ -44,7 +44,7 @@ window.I18N = (() => {
     'Kesan lokasi automatik': 'Auto-detect location', 'Zon dikemas kini sendiri setiap kali app dibuka': 'Updates your zone each time you open the app', 'Zon sudah ikut lokasi semasa.': 'Your zone matches your current location.',
     'Lokasi tidak dapat dikesan. Cuba lagi atau pilih zon dari senarai.': 'Could not find your location. Try again or choose a zone from the list.',
     'Cari daerah atau negeri': 'Search district or state', 'Waktu solat ikut takwim JAKIM (e-Solat).': 'Prayer times follow the JAKIM (e-Solat) calendar.',
-    'Mencari lokasi…': 'Finding location…', 'Akses lokasi tidak dibenarkan. Pilih zon dari senarai.': 'Location access denied. Choose a zone from the list.',
+    'Mencari lokasi. Ini boleh ambil beberapa minit. Anda boleh terus guna app.': 'Finding your location. This can take a few minutes. You can keep using the app.', 'Akses lokasi tidak dibenarkan. Pilih zon dari senarai.': 'Location access denied. Choose a zone from the list.',
     'Telefon ini tidak menyokong lokasi. Pilih zon dari senarai.': 'This phone does not support location. Choose a zone from the list.',
     'Lokasi di luar Malaysia atau tidak dapat disemak. Pilih zon dari senarai.': 'Location is outside Malaysia or could not be checked. Choose a zone from the list.',
     'Cari tajuk, kitab atau penceramah': 'Search title, book or speaker', 'Cari tajuk atau penceramah': 'Search title or speaker',

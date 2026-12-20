@@ -1079,6 +1079,7 @@
 
   window.PTNativeCb = (name, val) => {
     if (name === 'sysdark') { if (themePref() === 'auto') applyTheme(); return; }
+    if (name === 'loc') { window.Solat?.onLoc(val); return; }
     if (name !== 'perm') return;
     if (permWait) { permWait(val); permWait = null; }
     if (lastPerm !== null && val !== lastPerm && current() === 'tetapan') render();
@@ -1370,7 +1371,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=84' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=85' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
