@@ -1298,7 +1298,7 @@
             ${MUAZZIN.filter((m) => m.credit).map((m) => `<p class="credit">${esc(m.credit)}</p>`).join('')}` : ''}</div>` : ''}
       </section>
       ${NATIVE ? `<section class="set-card"><h2 class="h-sec">Widget waktu solat</h2>
-        <p class="muted" style="margin:0">Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmedia.</p></section>` : ''}
+        <p class="muted" style="margin:0">Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmediaTAJDID.</p></section>` : ''}
       <section class="set-card"><h2 class="h-sec">Notifikasi kandungan</h2>
         ${sw('video', p.video, 'Video & post baru', 'Beritahu bila video atau post baru dimuat naik di channel')}
         ${sw('live', p.live, 'Siaran langsung baru', 'Beritahu bila siaran langsung baru dijadualkan atau bermula')}
@@ -1310,6 +1310,7 @@
           <span class="follow-tx"><b>${f.name}</b><small>${f.sub}</small></span>
           <svg class="follow-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`).join('')}</div>
       </section>
+      <a class="btn ghost" href="${feedbackUrl()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Kongsi maklum balas</a>
       <footer class="set-foot">
         ${APP_VER ? `<p class="ver">${esc(APP_VER)}</p>` : ''}
         <p class="copy">© ${new Date().getFullYear()} PROmediaTAJDID</p>
@@ -1318,6 +1319,9 @@
       </footer>
     </div>`;
   }
+  // Emel maklum balas: dibuka dalam app emel pengguna, tajuk & versi app sudah diisi.
+  const feedbackUrl = () => 'mailto:lokman@promediatajdid.tv?subject=' +
+    encodeURIComponent((EN ? 'PROmediaTAJDID app feedback' : 'Maklum balas app PROmediaTAJDID') + (APP_VER ? ` (${APP_VER})` : ''));
   const FOLLOW = [
     { name: 'WhatsApp Channel', sub: 'Dapatkan update terkini terus di WhatsApp', url: 'https://whatsapp.com/channel/0029Va69vTOJf05aBcwZuN3k', bg: '#25D366',
       icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.2 21.8l4.9-1.3A9.8 9.8 0 1 0 12 2.2zm5.7 13.9c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3.1s.8-2.2 1.1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.1.1.3 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.2.5.2.6.4.1.1.1.7-.1 1.4z"/></svg>' },
@@ -1366,7 +1370,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=83' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=84' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1505,6 +1509,7 @@
   });
   view.addEventListener('change', (e) => {
     if (e.target.matches('.switch[data-set]')) setPref(e.target.dataset.set, e.target.checked);
+    else if (e.target.id === 'zon-auto') Solat.setAuto(e.target.checked);
   });
   view.addEventListener('input', (e) => {
     if (e.target.id === 'zon-q') { Solat.zoneList(e.target.value); return; }
@@ -1812,10 +1817,12 @@
   // App ditutup semasa halaman zon masih terbuka: beritahu app Android sekarang.
   if (NJS && store.get('zonPend', 0)) { store.set('zonPend', 0); window.PTSync(); }
   setTimeout(() => afterIntro(askFirstOpen), 1500);
+  window.addEventListener('pt-zone', scheduleSolat);
+  afterIntro(() => window.Solat?.autoCheck());
   setInterval(checkLive, 2 * 60 * 1000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
-    checkLive(); scheduleSolat();
+    checkLive(); scheduleSolat(); window.Solat?.autoCheck();
     if (viewsAt && Date.now() - viewsAt > 30 * 60e3) loadViews(true).then(viewsRender); // app dibiarkan terbuka lama
   });
   setInterval(async () => {
