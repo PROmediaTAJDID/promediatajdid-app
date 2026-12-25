@@ -8,7 +8,20 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const load = (k, d) => { try { return JSON.parse(SS.getItem(k)) ?? d; } catch { return d; } };
 
-  let auth = load('pt.admin', null); // { name, password } untuk sesi ini sahaja (hilang bila app ditutup)
+  // Sesi biasa: { name, password }, hilang bila app ditutup.
+  // "Ingat saya": { name, token, exp } dalam localStorage. Pas 90 hari dari pelayan; kata laluan TIDAK disimpan.
+  const KEEP = 'pt.admin.ingat';
+  function kept() {
+    try {
+      const k = JSON.parse(LS.getItem(KEEP));
+      if (k?.token && k.exp > Date.now()) return { name: k.name, token: k.token, exp: k.exp };
+      LS.removeItem(KEEP);
+    } catch { /* storan disekat atau rosak */ }
+    return null;
+  }
+  function forget() { auth = null; SS.removeItem('pt.admin'); try { LS.removeItem(KEEP); } catch { /* storan disekat */ } }
+  let auth = load('pt.admin', null) || kept();
+  let remember = false;
   const draft = load('pt.admin.draft', { title: '', message: '', route: '#utama', yt: '' });
   let busy = false, confirmAll = false, msg = null;
 
@@ -39,9 +52,9 @@
   }
 
   async function call(body) {
-    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...auth, ...body }) });
+    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(auth.token ? { token: auth.token } : auth), ...body }) });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401) { auth = null; SS.removeItem('pt.admin'); }
+    if (r.status === 401) forget();
     if (!r.ok) throw new Error(j.error || `Ralat pelayan (${r.status})`);
     return j;
   }
@@ -55,6 +68,7 @@
         <h2 class="h-sec">Log masuk admin</h2>
         <label class="adm-f"><span>Nama admin</span><input name="name" autocomplete="username" required></label>
         <label class="adm-f"><span>Kata laluan</span><input name="password" type="password" autocomplete="current-password" required></label>
+        <label class="adm-rem"><input type="checkbox" name="remember" ${remember ? 'checked' : ''}><span><b>Ingat saya di peranti ini (90 hari)</b><small>Jangan tanda pada peranti yang dikongsi.</small></span></label>
         ${note()}
         <button class="btn" ${busy ? 'disabled' : ''}>${busy ? 'Menyemak…' : 'Log masuk'}</button>
       </form>
@@ -74,7 +88,7 @@
     const ready = draft.title.trim() && draft.message.trim() && route();
     return `<div class="stack adm" id="adm">
       <div class="adm-head"><h1 class="h-page">Hantar notifikasi</h1><button type="button" class="adm-out" data-adm="logout">Log keluar</button></div>
-      <p class="muted" style="margin:-12px 0 0">Log masuk sebagai <b>${esc(auth.name)}</b>. Notifikasi dihantar kepada semua user yang menghidupkan notifikasi.</p>
+      <p class="muted" style="margin:-12px 0 0">Log masuk sebagai <b>${esc(auth.name)}</b>. Notifikasi dihantar kepada semua user yang menghidupkan notifikasi.${auth.exp ? ` Peranti ini diingati hingga ${esc(new Date(auth.exp).toLocaleDateString('ms-MY', { dateStyle: 'long' }))}.` : ''}</p>
       <section class="set-card">
         <h2 class="h-sec">Templat</h2>
         <div class="adm-tpl">${TPL.map((t, i) => `<button type="button" class="chip" data-adm="tpl" data-i="${i}">${esc(t.k)}</button>`).join('')}</div>
@@ -131,10 +145,20 @@
     if (!f) return;
     e.preventDefault();
     const name = f.name.value.trim(), password = f.password.value;
-    auth = { name, password }; busy = true; msg = null; redraw();
+    remember = f.remember.checked;
+    auth = null; busy = true; msg = null; redraw();
     try {
-      const j = await call({ action: 'login' });
-      auth = { name: j.name, password }; SS.setItem('pt.admin', JSON.stringify(auth));
+      auth = { name, password };
+      const j = await call({ action: 'login', remember });
+      let saved = false;
+      if (remember && j.token) {
+        const k = { name: j.name, token: j.token, exp: j.exp };
+        try { LS.setItem(KEEP, JSON.stringify(k)); auth = k; saved = true; } catch { /* storan penuh atau disekat */ }
+      }
+      if (!saved) {
+        auth = { name: j.name, password }; SS.setItem('pt.admin', JSON.stringify(auth));
+        if (remember) msg = { ok: false, text: 'Log masuk berjaya, tetapi “Ingat saya” belum dapat digunakan. Anda perlu log masuk semula selepas app ditutup.' };
+      }
     } catch (err) { auth = null; msg = { ok: false, text: err.message || 'Tidak dapat log masuk. Semak sambungan internet.' }; }
     busy = false; redraw();
   });
@@ -143,7 +167,7 @@
     const b = e.target.closest('[data-adm]');
     if (!b || !document.getElementById('adm')) return;
     const a = b.dataset.adm;
-    if (a === 'logout') { auth = null; SS.removeItem('pt.admin'); msg = null; redraw(); }
+    if (a === 'logout') { forget(); msg = null; redraw(); }
     else if (a === 'tpl') { const t = TPL[+b.dataset.i]; Object.assign(draft, { title: t.title, message: t.message || draft.message, route: t.route }); saveDraft(); msg = null; redraw(); }
     else if (a === 'test') send(true);
     else if (a === 'ask') { confirmAll = true; msg = null; redraw(); }

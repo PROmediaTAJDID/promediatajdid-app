@@ -23,6 +23,8 @@
   const NATIVE = (() => { try { return Number(sessionStorage.getItem('pt.app')) >= 2; } catch { return false; } })();
   // App Android v3 (WebView sendiri): objek Java window.PTNative tersedia terus.
   const NJS = typeof window.PTNative?.version === 'function';
+  // App iPhone (App Store): jambatan PTNative yang sama, tetapi melaporkan platform 'ios'.
+  const IOS_APP = window.PTNative?.platform?.() === 'ios';
   // Versi app (sama dengan versionName app Android). App Android baru melaporkan versinya sendiri.
   // App Android: versi app (cth. Ver. 2.1.8). iPhone & pelayar: versi web dari app.js?v=N (cth. v58).
   const WEB_VER = (document.currentScript?.src.match(/[?&]v=(\d+)/) || [])[1] || '';
@@ -452,12 +454,12 @@
         <a class="btn ghost donate-btn" href="${DONATE_URL}" target="_blank" rel="noopener">Jumlah lain</a>
         <p class="muted" style="margin:0">Anda akan dibawa ke halaman sumbangan rasmi di toyyibPay (FPX) untuk melengkapkan pembayaran.</p>
       </section>
-      <section class="donate">
+      ${IOS_APP ? '' /* Garis panduan App Store 3.2.2(iv): sumbangan hanya dikutip di luar app (Safari) */ : `<section class="donate">
         <h2 class="h-sec" style="margin:0">Atau imbas kod QR</h2>
         <img class="donate-qr" src="icons/donate-qr-duitnow.png" width="600" height="720" alt="Kod QR DuitNow sumbangan kepada Pertubuhan PROmediaTAJDID">
         <p>Imbas kod QR ini menggunakan aplikasi bank anda. Jika anda membuka app ini di telefon yang sama, simpan gambar QR dahulu, kemudian muat naik dalam aplikasi bank.</p>
         <a class="btn ghost donate-btn" href="icons/donate-qr-duitnow.png" download="QR-Sumbangan-PROmediaTAJDID.png"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Simpan gambar QR</a>
-      </section>
+      </section>`}
       <p class="foot">${esc(DONATE_URL.replace('https://', ''))}</p>
     </div>`;
   }
@@ -1299,7 +1301,7 @@
             ${MUAZZIN.filter((m) => m.credit).map((m) => `<p class="credit">${esc(m.credit)}</p>`).join('')}` : ''}</div>` : ''}
       </section>
       ${NATIVE ? `<section class="set-card"><h2 class="h-sec">Widget waktu solat</h2>
-        <p class="muted" style="margin:0">Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmediaTAJDID.</p></section>` : ''}
+        <p class="muted" style="margin:0">${IOS_APP ? 'Tekan lama pada Skrin Utama, tekan Edit, pilih Tambah Widget, kemudian cari PROmediaTAJDID.' : 'Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmediaTAJDID.'}</p></section>` : ''}
       <section class="set-card"><h2 class="h-sec">Notifikasi kandungan</h2>
         ${sw('video', p.video, 'Video & post baru', 'Beritahu bila video atau post baru dimuat naik di channel')}
         ${sw('live', p.live, 'Siaran langsung baru', 'Beritahu bila siaran langsung baru dijadualkan atau bermula')}
@@ -1371,7 +1373,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=85' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=86' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }

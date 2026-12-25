@@ -66,6 +66,7 @@ window.I18N = (() => {
     'Widget waktu solat': 'Prayer times widget',
     'Buka tetapan notifikasi': 'Open notification settings',
     'Tekan lama pada skrin utama telefon, pilih Widget, kemudian pilih PROmediaTAJDID.': 'Long-press your home screen, choose Widgets, then pick PROmediaTAJDID.',
+    'Tekan lama pada Skrin Utama, tekan Edit, pilih Tambah Widget, kemudian cari PROmediaTAJDID.': 'Touch and hold the Home Screen, tap Edit, choose Add Widget, then search for PROmediaTAJDID.',
     'Notifikasi waktu solat': 'Prayer time notifications', 'Beritahu setiap kali masuk waktu solat': 'Notify me at every prayer time',
     'Gaya notifikasi': 'Notification style', 'Notifikasi biasa': 'Default notification', 'Azan': 'Azan',
     'Muazzin': 'Muazzin', 'Jenis azan': 'Azan type', 'Azan penuh': 'Full azan', 'Takbir pertama sahaja': 'First takbir only',
