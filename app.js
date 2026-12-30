@@ -224,8 +224,8 @@
       ${notifCard()}
       ${hero(heroV)}
       ${live.length > 1 ? `<section class="sec"><div class="list">${live.slice(1).map(row).join('')}</div></section>` : ''}
-      ${cont.length ? `<section class="sec"><h2 class="h-sec">Sambung tonton</h2><div class="strip">${cont.map(tile).join('')}</div></section>` : ''}
-      ${cl.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Klip Pendek</h2><a class="more" href="#klip">Lihat semua</a></div><div class="strip">${cl.map(tile).join('')}</div></section>` : ''}
+      ${cont.length ? `<section class="sec"><h2 class="h-sec">Sambung tonton</h2><div class="strip">${cont.map((v) => klipTile(v, 'sambung')).join('')}</div></section>` : ''}
+      ${cl.length ? `<section class="sec"><div class="sec-head"><h2 class="h-sec">Klip Pendek</h2><a class="more" href="#klip">Lihat semua</a></div><div class="strip">${cl.map((v) => klipTile(v, 'semua')).join('')}</div></section>` : ''}
       ${homePosts()}
       <section class="sec"><div class="sec-head"><h2 class="h-sec">Kuliah terbaru</h2><a class="more" href="#penuh">Lihat semua</a></div><div class="list">${latest.map(row).join('')}</div></section>
       ${homeSpotify()}
@@ -492,7 +492,7 @@
     for (const v of clips()) {
       const x = byId.get(v.id);
       // nama penceramah dari klip.json (sudah diseragamkan) jika ada
-      list.push(x?.k ? { ...v, speaker: x.sp, speakerKey: x.k, topic: x.tp || v.topic, duration: v.duration || x.d } : { ...v, duration: v.duration || x?.d });
+      list.push(x?.k ? { ...v, speaker: x.sp, speakerKey: x.k, topic: x.tp || v.topic, duration: v.duration || x.d, short: !!x.s } : { ...v, duration: v.duration || x?.d, short: !!x?.s });
       seen.add(v.id);
     }
     for (const x of extra) {
@@ -830,14 +830,34 @@
       ${updatedLine()}
     </div>`;
   }
-  function klipResults() {
+  function klipList() {
     const q = S.klipQ.trim().toLowerCase();
     const f = S.klipFilter;
     const sv = saved();
-    const all = (S.klip || clips()).filter((v) => matchQ(v, q) && (f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : f === 'lain' ? !v.speakerKey : v.speakerKey === f)));
+    return (S.klip || clips()).filter((v) => matchQ(v, q) && (f === 'semua' || (f === 'disimpan' ? sv.has(v.id) : f === 'lain' ? !v.speakerKey : v.speakerKey === f)));
+  }
+  // Tekan klip = main seperti reel (slide.js). Klip yang tidak boleh dimainkan dalam app kekal ke skrin tonton.
+  const klipRow = (v) => (window.Slide && v.embed !== false ? row(v).replace('href="#tonton/', 'href="#slide/') : row(v));
+  // Klip di halaman Utama: #slide/semua/<id> atau #slide/sambung/<id> = leret dalam semua klip, bukan penapis tab Klip.
+  const klipTile = (v, from) => (window.Slide && v.ch === 'short' && v.embed !== false ? tile(v).replace('href="#tonton/', `href="#slide/${from}/`) : tile(v));
+  const slideCtx = (from, first) => ({
+    esc, ttl, meta, saved, loadKlip, loadYT, appUrl, playing: spPause, done: saveProgress, setPlayer: (p) => { player = p; },
+    // senarai & susunan yang sama seperti dalam tab Klip; pautan terus ke klip di luar senarai itu: guna semua klip
+    list: (id) => {
+      const items = klipList(), q = S.klipQ.trim(), f = S.klipFilter;
+      if (from || !items.some((v) => v.id === id)) return { items: S.klip || clips(), name: 'Semua klip' };
+      return { items, name: q ? `"${q}"` : f === 'semua' ? 'Semua klip' : f === 'disimpan' ? 'Disimpan' : f === 'lain' ? 'Lain-lain' : items[0].speaker };
+    },
+    // klip melebihi 3 minit (atau yang dipilih dalam "Sambung tonton") disambung dari tempat terakhir ditonton
+    start: (v) => { const p = progress()[v.id]; return p && (p.d > 180 || (from === 'sambung' && v.id === first)) && p.t / p.d < 0.9 ? Math.max(0, p.t - 3) : 0; }
+  });
+  function klipResults() {
+    const q = S.klipQ.trim().toLowerCase();
+    const f = S.klipFilter;
+    const all = klipList();
     if (!all.length) return `<p class="empty">${f === 'disimpan' && !q ? 'Belum ada klip disimpan. Tekan "Simpan" semasa menonton.' : q ? 'Tiada klip sepadan.' : 'Tiada klip.'}</p>`;
     const shown = all.slice(0, S.klipShown);
-    return `<p class="muted">${all.length.toLocaleString(LOC)} klip${!q && f === 'semua' ? totalViews('short') : ''}</p><div class="list" style="margin-top:10px">${shown.map(row).join('')}</div>` +
+    return `<p class="muted">${all.length.toLocaleString(LOC)} klip${!q && f === 'semua' ? totalViews('short') : ''}</p><div class="list" style="margin-top:10px">${shown.map(klipRow).join('')}</div>` +
       (all.length > shown.length ? `<button type="button" class="btn ghost more-btn" data-act="klip-more">Tunjuk lagi (${(all.length - shown.length).toLocaleString(LOC)} lagi)</button>` : '');
   }
 
@@ -1065,9 +1085,10 @@
   }
   // Warna bar status telefon (app Android) ikut tema; mod bacaan zikir ikut latar skrinnya.
   function syncBars() {
-    const dark = document.documentElement.dataset.theme === 'dark';
+    const sl = document.body.classList.contains('sl-on'); // Slide sentiasa gelap
+    const dark = sl || document.documentElement.dataset.theme === 'dark';
     const focus = document.body.classList.contains('zk-on');
-    const c = dark ? (focus ? '#0E0E0E' : '#141414') : (focus ? '#F6F5F3' : '#FFFFFF');
+    const c = sl ? '#0F0F0F' : dark ? (focus ? '#0E0E0E' : '#141414') : (focus ? '#F6F5F3' : '#FFFFFF');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
     try { window.PTNative?.setBars?.(c, !dark); } catch { /* app versi lama */ }
   }
@@ -1373,7 +1394,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=87' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=88' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
@@ -1387,12 +1408,16 @@
       history.replaceState(null, '', '#post');
     }
     const r = current();
+    const reel = r.startsWith('slide/') && !!window.Slide;
+    if (reel && S.reel === r && document.getElementById('sl')) return; // jangan mulakan semula klip yang sedang dimainkan
+    S.reel = r;
+    window.Slide?.stop();
     stopPlayer();
     if (r !== 'tetapan' && azanAudio && !S.azanLive) stopAzan();
-    const tab = r.startsWith('siri/') || r === 'zon' || r === 'zikir' || r.startsWith('zikir/') || r === 'kiblat' ? 'utama' : r === 'pustaka' || r === 'klip' || r === 'spotify' || r === 'post' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
+    const tab = r.startsWith('siri/') || r === 'zon' || r === 'zikir' || r.startsWith('zikir/') || r === 'kiblat' ? 'utama' : r === 'pustaka' || r === 'klip' || (reel && r.split('/').length < 3) || r === 'spotify' || r === 'post' || r.startsWith('playlist') ? 'penuh' : r.split('/')[0];
     // peralihan: tab di kanan masuk dari kanan, tab di kiri masuk dari kiri
     const iNew = TAB_ORDER.indexOf(tab), iOld = TAB_ORDER.indexOf(S.lastTab);
-    const slide = S.lastTab && tab !== S.lastTab && iNew >= 0 && iOld >= 0 ? (iNew > iOld ? 'from-right' : 'from-left') : '';
+    const slide = !reel && S.lastTab && tab !== S.lastTab && iNew >= 0 && iOld >= 0 ? (iNew > iOld ? 'from-right' : 'from-left') : '';
     S.lastTab = tab;
     // sub-tab dalam tab Video (Kuliah | Klip | Playlist | Spotify | Post): kandungan meluncur ikut arah, penanda putih turut bergerak
     const sub = r === 'penuh' ? 0 : r === 'klip' ? 1 : r === 'playlist' || r.startsWith('playlist/') ? 2 : r === 'spotify' ? 3 : r === 'post' ? 4 : undefined;
@@ -1411,6 +1436,7 @@
     else if (r === 'donate') html = pageDonate();
     else if (r === 'tetapan') html = pageTetapan();
     else if (r === 'klip') html = pageKlip();
+    else if (reel) html = Slide.page();
     else if (r === 'spotify') html = pageSpotify();
     else if (r === 'post') html = pagePost();
     else if (r === 'live') html = pageLive();
@@ -1430,6 +1456,7 @@
     view.innerHTML = html;
     window.Zikir?.after(r);
     window.Kiblat?.after(r);
+    if (reel) { const [id, from] = r.slice(6).split('/').reverse(); Slide.mount(slideCtx(from, id), id); }
     syncBars();
     if (slide) { view.classList.remove('from-right', 'from-left'); void view.offsetWidth; view.classList.add(slide); }
     const nav = view.querySelector('.subtabs');

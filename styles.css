@@ -732,6 +732,36 @@ html[data-theme="dark"] .sp { box-shadow: 0 0 0 1px #2C2C2C; }
 .in-logo { position: absolute; left: 0; top: 0; background: #fff; display: grid; place-items: center; opacity: 0; transform-origin: 0 0; overflow: hidden; }
 .in-logo img { width: 84.5%; height: auto; display: block; }
 
+/* ---------- Slide: klip pendek seperti reel (slide.js) ---------- */
+body.sl-on { padding-bottom: 0; overflow: hidden; }
+body.sl-on .top, body.sl-on .tabs, body.sl-on .sp-dock { display: none; }
+.sl { position: fixed; inset: 0; z-index: 50; background: #0F0F0F; color: #F4F4F4; display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); color-scheme: dark; }
+.sl-top { display: flex; align-items: center; height: 52px; flex: none; width: 100%; max-width: 720px; margin: 0 auto; }
+.sl-x { width: 46px; height: 46px; display: grid; place-items: center; flex: none; color: #fff; }
+.sl svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; width: 25px; height: 25px; }
+.sl-name { flex: 1; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }
+.sl-auto { flex: none; display: flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 12px 0 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sl-auto i { width: 36px; height: 21px; border-radius: 11px; background: #4A4A4A; position: relative; transition: background .15s; }
+.sl-auto i::after { content: ''; position: absolute; top: 2.5px; left: 2.5px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.sl-auto[aria-checked="true"] i { background: var(--red); }
+.sl-auto[aria-checked="true"] i::after { transform: translateX(15px); }
+.sl-feed { flex: 1; min-height: 0; width: 100%; max-width: 720px; margin: 0 auto; overflow-x: hidden; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; position: relative; outline: none; scrollbar-width: none; }
+.sl-feed::-webkit-scrollbar { display: none; }
+.sl-feed section { height: var(--h); scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; overflow: hidden; }
+.sl-stage { flex: 1; min-height: 0; overflow: hidden; }
+.sl-poster { background: #000 center / cover no-repeat; }
+.sl-info { flex: none; height: 104px; display: flex; align-items: flex-start; gap: 2px; padding: 10px 6px 0 14px; }
+.sl-txt { flex: 1; padding-right: 8px; }
+.sl-txt .t { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sl-txt .m { margin: 3px 0 0; font-size: 13px; color: #A8A8A8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-txt .m.hint { color: #FF8A80; font-weight: 600; }
+.sl-act { flex: none; width: 60px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: #D0D0D0; font: inherit; font-size: 11px; cursor: pointer; }
+.sl-act[aria-pressed="true"] svg { fill: var(--red); stroke: var(--red); }
+.sl-box { position: absolute; z-index: 2; background: #000; overflow: hidden; transition: opacity .15s; }
+.sl-box.off { opacity: 0; }
+.sl-box iframe { display: block; width: 100%; height: 100%; border: 0; }
+.sl-load { text-align: center; color: #A8A8A8; padding: 40vh 24px 0; margin: 0; }
+
 /* Tarik ke bawah untuk muat semula (app.js, ptr*) */
 #ptr { position: fixed; z-index: 19; left: 50%; width: 40px; height: 40px; margin: -44px 0 0 -20px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;
   background: var(--card); color: var(--red); box-shadow: 0 0 0 1px var(--line), 0 3px 12px rgba(0,0,0,.18); transform: translateY(var(--d, 0)); transition: transform .24s cubic-bezier(.2, .8, .2, 1); }

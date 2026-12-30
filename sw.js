@@ -1,9 +1,9 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
 // Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
-const CACHE = 'pt-shell-v87';
+const CACHE = 'pt-shell-v88';
 const DATA = 'pt-data-v1';
-const SHELL = ['./', './index.html', './styles.css', './intro.js', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr-duitnow.png'];
+const SHELL = ['./', './index.html', './styles.css', './intro.js', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './slide.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr-duitnow.png'];
 // Senarai besar & ikon: terus guna simpanan dalam telefon, kemas kini di latar belakang hanya jika isinya berubah.
 const BIG = /\/data\/(semua|klip|live|penuh|views|playlists|posts|spotify|spotify-semua)\.json$|\/data\/playlist\/|\/icons\/[^/]+\.(png|webp)$/;
 // Kerap berubah tetapi tidak mendesak (post terkini datang dari Worker): paling kerap 6 jam sekali.
