@@ -9,7 +9,15 @@
   <link rel="icon" href="icons/icon-192.png">
   <script>
     // Halaman ini untuk pelayar Android sahaja (dihantar oleh index.html). Peranti lain kembali ke app web.
-    if (!/Android/i.test(navigator.userAgent) || window.PTNative) location.replace('./' + location.hash);
+    // Syarat "android" mesti sama dengan index.html, kalau tidak dua halaman ini saling melencong tanpa henti.
+    (function () {
+      var ua = navigator.userAgent, d = document.documentElement;
+      var android = /Android/i.test(ua) || (/X11; Linux/.test(ua) && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);
+      if (!android || window.PTNative) { location.replace('./' + location.hash); return; }
+      // Mod "Desktop site" (lebar ~980px): besarkan semula supaya saiz betul.
+      function fit() { d.style.zoom = ''; var sw = screen.width, iw = window.innerWidth; if (sw && iw > sw * 1.2) d.style.zoom = (iw / sw).toFixed(3); }
+      fit(); addEventListener('resize', fit);
+    })();
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; }
