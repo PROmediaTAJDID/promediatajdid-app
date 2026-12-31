@@ -18,6 +18,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'data', 'klip.json');
 const OUT_LIVE = path.join(ROOT, 'data', 'live.json');
 const OUT_ALL = path.join(ROOT, 'data', 'semua.json');
+// Video lama channel utama. Tab Videos (susunan "Latest") berhenti pada ~12,000 video, dan setiap video baru
+// menolak satu video lama keluar, jadi yang lama dibaca melalui susunan "Oldest" dan digabung ke semua.json.
+// Dalam folder kecil supaya app tidak memuat turunnya (app hanya baca semua.json).
+const OUT_OLD = path.join(ROOT, 'data', 'sumber', 'lama.json');
+const OLD_EVERY = 7 * 24 * 3600e3; // video lama jarang berubah: baca semula seminggu sekali
+const OLD_OVERLAP = 10; // halaman (~30 video setiap satu) yang mesti bertindih dengan senarai "Latest"
 const OUT_VIEWS = path.join(ROOT, 'data', 'views.json');
 const VIEWS_EVERY = 6 * 3600e3; // bilangan tontonan dikemas kini setiap 6 jam (elak fail besar berubah setiap jam)
 const VIEWS = {};
@@ -243,7 +249,57 @@ async function mainLive() {
   console.log(`Disimpan: ${list.length} rakaman live.`);
 }
 
-// Semua video biasa (bukan live) dari tab /videos channel utama.
+// Token susunan "Oldest" pada tab /videos.
+function oldestToken(o) {
+  const chip = find(o, (x) => {
+    const c = x.chipViewModel || x.chipCloudChipRenderer;
+    return c && /^oldest$/i.test(String(c.text?.simpleText || c.text?.content || c.text?.runs?.[0]?.text || c.text || ''));
+  });
+  return chip ? find(chip, (x) => typeof x.token === 'string')?.token : null;
+}
+
+// Baca dari video paling lama sehingga bertindih dengan senarai "Latest" (ids). Pulangan: terbaru dahulu.
+async function readOld(chId, ids) {
+  let next = oldestToken(await retry(() => page(`https://www.youtube.com/channel/${chId}/videos`)));
+  if (!next) throw new Error('susunan Oldest tidak dijumpai');
+  const out = new Map();
+  let known = 0;
+  for (let n = 0; next && known < OLD_OVERLAP && n < MAX_PAGES; n++) {
+    const token = next;
+    const c = await retry(async () => {
+      const r = collect((await more(token)).onResponseReceivedActions || {});
+      if (!r.items.length) throw new Error('halaman video lama kosong');
+      return r;
+    }, 4);
+    const vs = c.items.filter((x) => x.kind === 'video' && x.l.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO')
+      .map((x) => videoItem(x.l, Date.now())).filter((v) => v && v.d);
+    for (const v of vs) if (!out.has(v.id)) out.set(v.id, VIEWS[v.id] != null ? { ...v, n: VIEWS[v.id] } : v);
+    known = vs.length && vs.every((v) => ids.has(v.id)) ? known + 1 : 0;
+    next = c.next;
+  }
+  // tidak sampai bertindih = senarai terpotong, jangan guna
+  if (known < OLD_OVERLAP) throw new Error(`video lama terpotong (${out.size})`);
+  return [...out.values()].reverse();
+}
+
+// Video lama dari simpanan; dibaca semula seminggu sekali. Jika gagal, simpanan lama digunakan.
+async function oldVideos(chId, ids) {
+  let old = null;
+  try { old = JSON.parse(await fs.readFile(OUT_OLD, 'utf8')); } catch { /* baru */ }
+  if (old && Date.now() - Date.parse(old.updated) < OLD_EVERY) return old.videos;
+  try {
+    const videos = await readOld(chId, ids);
+    await fs.mkdir(path.dirname(OUT_OLD), { recursive: true });
+    await fs.writeFile(OUT_OLD, JSON.stringify({ updated: new Date().toISOString(), videos }).replace(/},{"id"/g, '},\n{"id"') + '\n');
+    console.log(`Disimpan: ${videos.length} video lama (termasuk yang bertindih).`);
+    return videos;
+  } catch (err) {
+    console.error(`Amaran video lama: ${err.message}`);
+    return old?.videos || [];
+  }
+}
+
+// Semua video biasa (bukan live) dari tab /videos channel utama, digabung dengan video lama.
 async function mainVideos() {
   let old = null;
   try { old = JSON.parse(await fs.readFile(OUT_ALL, 'utf8')); } catch { /* baru */ }
@@ -253,6 +309,15 @@ async function mainVideos() {
   const list = (await retry(() => allItems(`https://www.youtube.com/channel/${ch.id}/videos`)))
     .filter((x) => x.kind === 'video' && x.l.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO').map((x) => videoItem(x.l, Date.now())).filter((v) => v && v.d);
   if (!list.length) throw new Error('tiada video dijumpai');
+  const ids = new Set(list.map((v) => v.id));
+  const latest = list.length;
+  for (const { n, ...v } of await oldVideos(ch.id, ids)) {
+    if (ids.has(v.id)) continue;
+    ids.add(v.id);
+    list.push(v);
+    if (n != null && VIEWS[v.id] == null) VIEWS[v.id] = n;
+  }
+  console.log(`Video channel utama: ${latest} terkini + ${list.length - latest} lama.`);
   guard(old?.videos, list, 'Senarai video');
   viewsRuns++;
   const sig = (l) => JSON.stringify((l || []).map((v) => [v.id, v.t, v.d]));

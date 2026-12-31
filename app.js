@@ -236,7 +236,8 @@
 
   function speakers(list) {
     const c = new Map();
-    for (const v of list) if (v.speakerKey) c.set(v.speakerKey, { key: v.speakerKey, name: v.speaker, n: (c.get(v.speakerKey)?.n || 0) + 1 });
+    // nama diambil dari video terbaru (tajuk lama kerap guna huruf kecil semua atau gelaran lama)
+    for (const v of list) if (v.speakerKey) c.set(v.speakerKey, { key: v.speakerKey, name: c.get(v.speakerKey)?.name || v.speaker, n: (c.get(v.speakerKey)?.n || 0) + 1 });
     return [...c.values()].sort((a, b) => b.n - a.n);
   }
 
@@ -1394,7 +1395,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=90' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=91' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
