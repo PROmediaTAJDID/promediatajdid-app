@@ -1,8 +1,24 @@
-/* Waktu solat ikut zon JAKIM. Data dari api.waktusolat.app (salinan takwim rasmi e-Solat JAKIM). */
+/* Waktu solat ikut zon JAKIM. Data dari api.waktusolat.app (salinan takwim rasmi e-Solat JAKIM).
+   Singapura (MUIS) dan Brunei (KHEU): jadual rasmi disimpan dalam data/solat/, perlu ditambah setiap tahun. */
 window.Solat = (() => {
   const TZ = 'Asia/Kuala_Lumpur';
   const API = 'https://api.waktusolat.app';
   const DEFAULT = { code: 'WLY01', name: 'Kuala Lumpur, Putrajaya', state: 'Wilayah Persekutuan' };
+  // Zon luar Malaysia: waktunya dari fail kita sendiri, bukan API.
+  const LUAR = [
+    { code: 'SGP01', state: 'Singapura', name: 'Singapura' },
+    { code: 'BRN01', state: 'Brunei', name: 'Brunei-Muara, Temburong' },
+    { code: 'BRN02', state: 'Brunei', name: 'Tutong' },
+    { code: 'BRN03', state: 'Brunei', name: 'Belait' }
+  ];
+  const luar = (code) => LUAR.some((z) => z.code === code);
+  // App Android sebelum 2.1.21 mengambil jadual notifikasi solat & widget dari sumber Malaysia sahaja.
+  const appLama = () => {
+    let v = '';
+    try { v = window.PTNative?.appVersion?.() || ''; } catch { /* bukan app Android */ }
+    const n = v.split('.').map(Number);
+    return n.length === 3 && n.every(Number.isFinite) && n[0] * 1e6 + n[1] * 1e3 + n[2] < 2001021;
+  };
   const FIVE = [['fajr', 'Subuh'], ['dhuhr', 'Zohor'], ['asr', 'Asar'], ['maghrib', 'Maghrib'], ['isha', 'Isyak']];
   const HIJRI = ['Muharram', 'Safar', 'Rabiulawal', 'Rabiulakhir', 'Jamadilawal', 'Jamadilakhir', 'Rejab', 'Syaaban', 'Ramadan', 'Syawal', 'Zulkaedah', 'Zulhijjah'];
 
@@ -29,7 +45,7 @@ window.Solat = (() => {
     if (cached) return cached;
     const k = key;
     if (!pending.has(k)) {
-      pending.set(k, fetch(`${API}/v2/solat/${code}?year=${y}&month=${m}`)
+      pending.set(k, fetch(luar(code) ? `data/solat/${code}/${y}-${m}.json` : `${API}/v2/solat/${code}?year=${y}&month=${m}`)
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then((j) => {
           const days = (j.prayers || []).map((p) => ({ d: p.day, h: p.hijri, imsak: p.imsak, fajr: p.fajr, syuruk: p.syuruk, dhuha: p.dhuha, dhuhr: p.dhuhr, asr: p.asr, maghrib: p.maghrib, isha: p.isha }));
@@ -99,7 +115,8 @@ window.Solat = (() => {
         <div class="cd" role="timer" aria-label="Masa berbaki">${clock}<span id="solat-cd" data-at="${nx.at}">${countdown(nx.at)}</span></div>
       </div>` : ''}
       <ul class="solat-five">${chips}</ul>
-      <p class="solat-extra">Syuruk <b>${hm(today.syuruk)}</b> · Dhuha <b>${hm(today.dhuha)}</b></p>`;
+      <p class="solat-extra">Syuruk <b>${hm(today.syuruk)}</b>${today.dhuha ? ` · Dhuha <b>${hm(today.dhuha)}</b>` : ''}</p>
+      ${luar(z.code) && appLama() ? '<p class="solat-extra">Kemas kini app di Play Store supaya notifikasi solat dan widget ikut zon ini.</p>' : ''}`;
   }
 
   async function fill() {
@@ -130,12 +147,12 @@ window.Solat = (() => {
   async function zones() {
     if (zonesCache) return zonesCache;
     const c = get('zones', null);
-    if (c && c.at > Date.now() - 30 * 86400e3) return (zonesCache = c.list);
+    if (c && c.at > Date.now() - 30 * 86400e3) return (zonesCache = [...c.list, ...LUAR]);
     const r = await fetch(`${API}/zones`);
     if (!r.ok) throw new Error(r.status);
     const list = (await r.json()).map((x) => ({ code: x.jakimCode, state: x.negeri, name: x.daerah }));
     set('zones', { at: Date.now(), list });
-    return (zonesCache = list);
+    return (zonesCache = [...list, ...LUAR]);
   }
   function use(z) { set('zone', z); window.PTSync?.(); window.PTOSSync?.(); window.dispatchEvent(new Event('pt-zone')); }
   function choose(z) { location.hash = '#utama'; use(z); }
@@ -156,7 +173,7 @@ window.Solat = (() => {
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="zon-q" type="search" placeholder="Cari daerah atau negeri" autocomplete="off" aria-label="Cari zon"></label>
       <div id="zon-list"><p class="muted">Memuatkan senarai zon…</p></div>
-      <p class="foot">Waktu solat ikut takwim JAKIM (e-Solat).</p>
+      <p class="foot">Waktu solat ikut takwim rasmi JAKIM (Malaysia), MUIS (Singapura) dan KHEU (Brunei).</p>
     </div>`;
   }
   async function zoneList(q = '') {
@@ -177,7 +194,7 @@ window.Solat = (() => {
     }
   }
   const byCode = async (code) => {
-    const x = (await zones()).find((z) => z.code === code);
+    const x = LUAR.find((z) => z.code === code) || (await zones()).find((z) => z.code === code);
     return x ? { code: x.code, name: x.name, state: x.state } : null;
   };
   // Pilih sendiri dari senarai: matikan auto supaya pilihan ini tidak ditukar semula.
@@ -187,7 +204,7 @@ window.Solat = (() => {
   }
   const say = (t) => { const msg = document.getElementById('zon-msg'); if (msg) msg.textContent = t; };
   const FINDING = 'Mencari lokasi. Ini boleh ambil beberapa minit. Anda boleh terus guna app.';
-  // Lokasi semasa -> zon JAKIM. Gagal: ralat dengan mesej untuk pengguna (denied = kebenaran ditolak).
+  // Lokasi semasa -> zon. Gagal: ralat dengan mesej untuk pengguna (denied = kebenaran ditolak).
   const fail = (text, denied) => Object.assign(new Error(text), { denied: !!denied });
   // Android memberi lokasi baharu kepada app berkebenaran anggaran paling kerap 10 minit sekali: permintaan tidak ditolak,
   // cuma lambat dijawab. Jadi tunggu di belakang tabir selagi app dibuka.
@@ -219,14 +236,30 @@ window.Solat = (() => {
     const ok = last && last.age <= 6 * 3600;
     try { return await fresh(ok ? 15000 : WAIT); } catch (e) { if (ok && !e.denied) return last; throw e; }
   }
+  // Titik yang API sahkan bukan dalam mana-mana zon JAKIM: Singapura atau Brunei? (sempadan dengan Johor & Sarawak
+  // sudah ditentukan oleh API). Garis Tutong dipermudah daripada peta daerah, dipanjangkan ke laut.
+  const TUTONG = [[114.86, 4.32], [114.89, 4.42], [114.84, 4.45], [114.83, 4.64], [114.77, 4.79], [114.8, 4.86], [114.8, 4.93], [114.7, 5.1], [114.4, 4.95], [114.52, 4.71], [114.53, 4.67], [114.76, 4.36], [114.81, 4.32]];
+  function zonLuar({ lat, lon }) {
+    if (lat > 1.195 && lat < 1.48 && lon > 103.58 && lon < 104.1) return 'SGP01';
+    if (lat < 3.95 || lat > 5.15 || lon < 114 || lon > 115.45) return null;
+    let di = false;
+    for (let i = 0, j = TUTONG.length - 1; i < TUTONG.length; j = i++) {
+      const [xi, yi] = TUTONG[i], [xj, yj] = TUTONG[j];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) di = !di;
+    }
+    if (di) return 'BRN02';
+    return lon < 114.53 || (lat < 4.72 && lon < 114.87) ? 'BRN03' : 'BRN01';
+  }
   async function locate() {
     const p = await position();
     let z = null;
     try {
       const r = await fetch(`${API}/zones/${p.lat.toFixed(4)}/${p.lon.toFixed(4)}`);
-      if (r.ok) z = await byCode((await r.json()).zone);
+      const j = await r.json();
+      if (r.ok) z = await byCode(j.zone);
+      else if (/no zone/i.test(j.error || '')) { const k = zonLuar(p); if (k) z = await byCode(k); }
     } catch { /* mesej di bawah */ }
-    if (!z) throw fail('Lokasi di luar Malaysia atau tidak dapat disemak. Pilih zon dari senarai.');
+    if (!z) throw fail('Lokasi di luar Malaysia, Singapura dan Brunei, atau tidak dapat disemak. Pilih zon dari senarai.');
     return z;
   }
   let ask = 0; // permintaan lama terbatal jika pengguna pilih zon sendiri, tekan semula atau ubah togol

@@ -4,15 +4,19 @@
 // Sasaran: pengguna dengan tag solat=1 dan zon=<kod zon>. App Android menjadualkan notifikasinya sendiri
 // dan tidak meletakkan tag solat=1, jadi tiada notifikasi berganda.
 //
+// Singapura & Brunei: jadual rasmi dalam data/solat/ (bukan dari API).
+//
 // Perlu secret GitHub ONESIGNAL_API_KEY. --dry: papar sahaja, tiada notifikasi dijadualkan.
 
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 const APP_ID = process.env.ONESIGNAL_APP_ID || '500371b2-d766-424b-a4e7-c896d8019dda';
 const KEY = process.env.ONESIGNAL_API_KEY;
 const DRY = process.argv.includes('--dry');
 const SITE = 'https://app.promediatajdid.tv/';
 const API = 'https://api.waktusolat.app';
+const LUAR = [['SGP01', 'Singapura'], ['BRN01', 'Brunei-Muara, Temburong'], ['BRN02', 'Tutong, Brunei'], ['BRN03', 'Belait, Brunei']];
 const FIVE = [['fajr', 'Subuh', 'Fajr'], ['dhuhr', 'Zohor', 'Dhuhr'], ['asr', 'Asar', 'Asr'], ['maghrib', 'Maghrib', 'Maghrib'], ['isha', 'Isyak', 'Isha']];
 
 const ymdMY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
@@ -67,12 +71,13 @@ async function schedule(zone, name, key, ms, en, at) {
 
 async function main() {
   if (!KEY && !DRY) { console.log('Tiada ONESIGNAL_API_KEY: langkau.'); return; }
-  const zones = await json(`${API}/zones`);
+  const zones = [...await json(`${API}/zones`), ...LUAR.map(([jakimCode, daerah]) => ({ jakimCode, daerah, luar: true }))];
   const now = Date.now() / 1000;
   let n = 0, fail = 0;
   for (const z of zones) {
     try {
-      const m = await json(`${API}/v2/solat/${z.jakimCode}?year=${Y}&month=${M}`);
+      const m = z.luar ? JSON.parse(readFileSync(new URL(`../data/solat/${z.jakimCode}/${Y}-${M}.json`, import.meta.url), 'utf8'))
+        : await json(`${API}/v2/solat/${z.jakimCode}?year=${Y}&month=${M}`);
       const day = (m.prayers || []).find((p) => p.day === D);
       if (!day) { console.log(`${z.jakimCode}: tiada data hari ini`); continue; }
       for (const [key, ms, en] of FIVE) {
