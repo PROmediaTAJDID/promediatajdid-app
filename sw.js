@@ -1,8 +1,9 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
 // Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
-const CACHE = 'pt-shell-v91';
+const CACHE = 'pt-shell-v92';
 const DATA = 'pt-data-v1';
+const FONT = 'pt-font-v1'; // font Arab zikir (0.8 MB): dimuat turun sekali sahaja, kekal walaupun versi app bertukar
 const SHELL = ['./', './index.html', './pasang.html', './styles.css', './intro.js', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './slide.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr-duitnow.png'];
 // Senarai besar & ikon: terus guna simpanan dalam telefon, kemas kini di latar belakang hanya jika isinya berubah.
 const BIG = /\/data\/(semua|klip|live|penuh|views|playlists|posts|spotify|spotify-semua)\.json$|\/data\/playlist\/|\/icons\/[^/]+\.(png|webp)$/;
@@ -14,10 +15,16 @@ const GAP = 6 * 3600e3;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(simpanFont().catch(() => {})); // semasa pemasangan: versi lama terus berjalan sehingga siap
 });
+// Font zikir disimpan awal supaya zikir nampak betul tanpa internet. Jika gagal, ia dimuat turun apabila zikir dibuka.
+async function simpanFont() {
+  const c = await caches.open(FONT), u = new URL('./fonts/madina.woff2', self.registration.scope).href;
+  if (!(await c.match(u))) await c.add(u);
+}
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== DATA && k !== 'pt-state').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== DATA && k !== FONT && k !== 'pt-state').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 const keyOf = (req) => { const u = new URL(req.url); u.search = ''; return u.href; };
@@ -60,6 +67,10 @@ const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error('
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // YouTube & gambar terus ke internet
+  if (/\/fonts\/[^/]+\.woff2$/.test(url.pathname)) { // simpanan dahulu; font baru = nama fail baru
+    e.respondWith(caches.open(FONT).then((c) => c.match(keyOf(e.request))).then((hit) => hit || fromNet(e.request, FONT)));
+    return;
+  }
   if (BIG.test(url.pathname)) {
     // stale-while-revalidate
     const name = /\/data\/|\/icons\/intro/.test(url.pathname) ? DATA : CACHE; // gambar intro kekal walaupun versi app bertukar
