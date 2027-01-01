@@ -37,6 +37,7 @@ window.Zikir = (() => {
   const BACK = '<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>';
   const CLOSE = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const CHECK = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
+  const RESET = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg>';
   const GEAR = '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
   const FLAME = '<svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-6.8 0-3.6-2.5-5.6-4-8.2-.4 2-1.4 3.2-2.6 3.8.2-3-1.2-6-4.4-8.8.3 3.6-3 6.4-3 11.2C5 19.2 8 22 12 22z"/></svg>';
 
@@ -229,13 +230,47 @@ window.Zikir = (() => {
     if (k >= x.n && doneCount(m) >= items(m).length) mark(m);
     return k;
   }
+  // Pengesahan set semula dalam gaya app (ganti confirm() sistem). Undur, Esc atau ketik di luar = batal.
+  function askReset(m) {
+    if (document.querySelector('.zk-sure')) return;
+    const d = document.createElement('dialog');
+    d.className = 'zk-sure';
+    d.tabIndex = -1;
+    d.setAttribute('aria-labelledby', 'zk-sure-t');
+    d.setAttribute('aria-describedby', 'zk-sure-p');
+    d.innerHTML = `<div class="zk-sbox"><span class="zk-sic">${RESET}</span>
+      <h2 id="zk-sure-t">${L(`Set semula ${name(m)}?`, `Reset ${name(m)}?`)}</h2>
+      <p id="zk-sure-p">${L(`Semua kiraan ${name(m)} hari ini akan dikosongkan. Rekod hari berturut-turut kekal.`, `Today's ${name(m)} counts will go back to zero. Your daily streak is kept.`)}</p>
+      <button type="button" class="zk-syes" value="ya">${L('Set semula', 'Reset')}</button>
+      <button type="button" class="zk-sno" value="">${L('Batal', 'Cancel')}</button></div>`;
+    document.body.append(d);
+    history.pushState(history.state, ''); // supaya butang Undur telefon menutup kotak ini, bukan halaman zikir
+    let done = false;
+    const end = (yes, viaBack) => {
+      if (done) return;
+      done = true;
+      removeEventListener('popstate', back);
+      d.close(); d.remove();
+      if (!viaBack) history.back();
+      if (yes) { save(m, {}); window.dispatchEvent(new HashChangeEvent('hashchange')); }
+    };
+    const back = () => end(false, true);
+    addEventListener('popstate', back);
+    d.addEventListener('cancel', (e) => { e.preventDefault(); end(false); });
+    d.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (b) end(b.value === 'ya'); else if (e.target === d) end(false);
+    });
+    d.showModal();
+    d.focus(); // pada kotak, bukan pada butang "Set semula"
+  }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-zk]');
     if (!b) return;
     const act = b.dataset.zk;
     if (act === 'go') { F.m = b.dataset.m; F.i = Number(b.dataset.i) || 0; return; } // pautan terus ke #zikir/m/fokus
     if (act === 'again') { save(b.dataset.m, {}); F.m = b.dataset.m; F.i = 0; return; } // baca semula dari awal
-    if (act === 'reset') { if (confirm(L('Set semula semua kiraan hari ini?', "Reset all of today's counts?"))) { save(b.dataset.m, {}); window.dispatchEvent(new HashChangeEvent('hashchange')); } return; }
+    if (act === 'reset') { askReset(b.dataset.m); return; }
     if (!F.m) return;
     const all = items(F.m);
     if (act === 'prev') { F.i = Math.max(0, F.i - 1); redraw(); return; }
