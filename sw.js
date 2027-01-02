@@ -1,7 +1,7 @@
 // Service worker: app terbuka pantas & boleh digunakan walaupun internet lemah. Video tetap perlukan internet.
 // Notifikasi push OneSignal (video & siaran live baru) dikendalikan oleh skrip ini.
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch { /* luar talian */ }
-const CACHE = 'pt-shell-v94';
+const CACHE = 'pt-shell-v95';
 const DATA = 'pt-data-v1';
 const FONT = 'pt-font-v1'; // font Arab zikir (0.8 MB): dimuat turun sekali sahaja, kekal walaupun versi app bertukar
 const SHELL = ['./', './index.html', './pasang.html', './styles.css', './intro.js', './i18n.js', './app.js', './solat.js', './zikir.js', './kiblat.js', './slide.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png', './icons/donate-qr-duitnow.png'];

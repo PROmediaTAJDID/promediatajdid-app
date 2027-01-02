@@ -146,7 +146,7 @@ window.Zikir = (() => {
   const F = { m: null, i: 0, opts: false };
   const RING = 2 * Math.PI * 44;
   function counter(k, n) {
-    return `<button type="button" class="zk-ring${k >= n ? ' done' : ''}" data-zk="tap" aria-label="${L('Kira', 'Count')}"><svg class="zk-rsvg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="zk-rbg"/><circle cx="50" cy="50" r="44" class="zk-rfg" style="stroke-dasharray:${RING};stroke-dashoffset:${RING * (1 - Math.min(1, k / n))}"/></svg><span><b>${k}</b><small>/${n}</small></span></button>`;
+    return `<button type="button" class="zk-ring${k >= n ? ' done' : ''}" data-zk="tap" aria-label="${L('Kira', 'Count')}"><svg class="zk-rsvg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="zk-rbg"/><circle cx="50" cy="50" r="44" class="zk-rfg" style="stroke-dasharray:${RING};stroke-dashoffset:${RING * (1 - Math.min(1, k / n))}"/></svg><span>${k >= n ? CHECK : `<b>${k}</b><small>/${n}</small>`}</span></button>`;
   }
   function reader() {
     const m = F.m, all = items(m), c = counts(m), p = pref();
@@ -290,7 +290,7 @@ window.Zikir = (() => {
         document.querySelector('.zk-fcard')?.classList.add('done');
         document.querySelector('.zk-strip .cur')?.classList.add('done');
         const at = F.i;
-        setTimeout(() => { if (F.m && F.i === at) { F.i = nextOpen(at + 1); redraw(); } }, 650);
+        setTimeout(() => { if (F.m && F.i === at) { F.i = nextOpen(at + 1); redraw(); } }, 900); // beri masa untuk nampak tanda selesai
       }
     }
   });
