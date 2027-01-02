@@ -60,8 +60,10 @@
   }
   const fmtDate = (ymd) => new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(ymd + 'T00:00:00Z'));
   const fmtDateY = (ymd) => new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(ymd + 'T00:00:00Z'));
-  const fmtDay = (iso) => new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(iso));
-  const fmtTime = (iso) => new Intl.DateTimeFormat(LOC, { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
+  // Jam siaran ikut zon solat pengguna (Indonesia: WIB/WITA/WIT); zon lain sama dengan waktu Malaysia.
+  const tzU = () => window.Solat?.tz?.() || TZ;
+  const fmtDay = (iso) => new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short', timeZone: tzU() }).format(new Date(iso));
+  const fmtTime = (iso) => new Intl.DateTimeFormat(LOC, { hour: 'numeric', minute: '2-digit', timeZone: tzU() }).format(new Date(iso));
   // Disimpan seminit: dipanggil untuk setiap tajuk (~20,000), dan Intl.DateTimeFormat baru setiap kali membekukan app 0.4–2 saat.
   let tmAt = 0, tmV = '';
   const todayMY = () => { const n = Math.floor(Date.now() / 60e3); if (n !== tmAt) { tmAt = n; tmV = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date()); } return tmV; };
@@ -1070,9 +1072,9 @@
   // v3: terus melalui window.PTNative (Java). v2 (app 1.1): pautan intent ke BridgeActivity.
   if (NJS || NATIVE) {
     window.PTSync = (p = prefs(), lang = window.I18N?.lang || 'ms') => {
-      const z = window.Solat ? Solat.zone() : {};
-      if (NJS) { window.PTNative.setPrefs(JSON.stringify({ ...p, lang, theme: store.get('theme', 'auto'), zone: z.code || '', zn: z.name || '', zs: z.state || '' })); return; }
-      const q = new URLSearchParams({ solat: p.solat ? '1' : '0', style: p.solatStyle, m: p.muazzin, t: p.azanType, lang, zone: z.code || '', zn: z.name || '', zs: z.state || '' });
+      const z = window.Solat ? Solat.native(!NJS) : {};
+      if (NJS) { window.PTNative.setPrefs(JSON.stringify({ ...p, lang, theme: store.get('theme', 'auto'), ...z })); return; }
+      const q = new URLSearchParams({ solat: p.solat ? '1' : '0', style: p.solatStyle, m: p.muazzin, t: p.azanType, lang, zone: z.zone || '', zn: z.zn || '', zs: z.zs || '' });
       location.href = `intent://set?${q}#Intent;scheme=ptapp;package=tv.promediatajdid.app;end`;
     };
   }
@@ -1395,7 +1397,7 @@
   const current = () => decodeURIComponent(location.hash.slice(1)) || 'utama';
   function loadAdmin() {
     if (document.getElementById('admin-js')) return;
-    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=95' });
+    const sc = Object.assign(document.createElement('script'), { id: 'admin-js', src: 'admin.js?v=96' });
     sc.onload = () => { if (current() === 'admin') render(); };
     document.head.append(sc);
   }
